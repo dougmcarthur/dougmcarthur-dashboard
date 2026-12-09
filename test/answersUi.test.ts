@@ -121,8 +121,11 @@ describe('the Worker side', () => {
   })
 
   it('is not a route an issued agent token can reach', () => {
-    // An agent's token is limited to seven routes; the library's contact details
-    // are not among them.
-    expect(read('shared/agentRoutes.ts')).not.toContain('/api/artist')
+    // The library holds contact details, fees and paperwork. The one door an
+    // agent has into it is the public cut the promo check-in reads, and that
+    // door is exact: nothing else under /api/artist is on the list.
+    const listed = [...read('shared/agentRoutes.ts').matchAll(/path: '(\/api\/artist[^']*)'/g)].map((m) => m[1])
+    expect(listed).toEqual(['/api/artist/library'])
+    expect(route).toContain('buildPromoLibrary(')
   })
 })

@@ -8,6 +8,7 @@ import {
   createGig,
   createPromoDraft,
   createSyncTarget,
+  listArtistLibrary,
   listGigs,
   listPromoDrafts,
   listReferenceDocs,
@@ -22,7 +23,7 @@ import {
 import { TOOL_SPECS, fieldLines, inputProblem } from '../scripts/agents/tools'
 
 /**
- * An issued agent token reaches eleven routes and nothing else.
+ * An issued agent token reaches the routes in shared/agentRoutes.ts and nothing else.
  *
  * The routines that hold one are Claude Code sessions with a shell, and the
  * proxy attaches their credential to any request for the host — so the list in
@@ -60,6 +61,11 @@ describe('what an issued agent token may call', () => {
       ['GET', '/api/agent-tokens'],
       ['POST', '/api/agent-tokens'],
       ['GET', '/api/artist'],
+      // Only the library's public cut is a read; the rest of it holds contact
+      // details, fees and paperwork.
+      ['GET', '/api/artist/epk'],
+      ['GET', '/api/artist/library/1'],
+      ['POST', '/api/artist/library'],
       ['POST', '/api/backfill/notes'],
       ['GET', '/api/admin/artists'],
       ['GET', '/api/document-readings'],
@@ -125,6 +131,7 @@ describe('the agent runners ask only for what the Worker allows', () => {
     await listSyncTargets(cfg)
     await listPromoDrafts(cfg)
     await listShows(cfg)
+    await listArtistLibrary(cfg)
     await createGig(cfg, { name: 'x' })
     await createSyncTarget(cfg, { name: 'x' })
     await createPromoDraft(cfg, { title: 'x' })
@@ -132,7 +139,7 @@ describe('the agent runners ask only for what the Worker allows', () => {
     await listDocumentsToRead(cfg).catch(() => {})
     await fileDocumentReading(cfg, { assetId: 1, url: 'https://x.test/plot.pdf', text: 't' })
 
-    expect(seen).toHaveLength(11)
+    expect(seen).toHaveLength(12)
     for (const { method, path } of seen) expect(agentMayCall(method, path), `${method} ${path}`).toBe(true)
   })
 

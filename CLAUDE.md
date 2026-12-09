@@ -494,8 +494,8 @@ saved prompt only names an agent and points at `scripts/agents/routine.md`. See
 
 - **A routine has a shell, so the Worker decides what an agent may do.** The token is
   added by Anthropic's proxy to *any* request for the host, so hiding it does not stop
-  `curl -X DELETE`. `shared/agentRoutes.ts` limits an issued token to eleven routes
-  (six reads, four creates, the run log), for every agent including the CI fallback, which holds an issued token as `SCOUT_API_TOKEN`
+  `curl -X DELETE`. `shared/agentRoutes.ts` limits an issued token to the exact routes listed there
+  (reads, creates and the run log), for every agent including the CI fallback, which holds an issued token as `SCOUT_API_TOKEN`
   (`.github/workflows/agent-run.yml`).
   **Which routes is half of it; what they carry is the other half.** `agentWrite`
   (`src/lib/agentWrites.ts`) sits in front of `POST /api/gigs`, `/sync`, `/promo` and
@@ -516,7 +516,14 @@ saved prompt only names an agent and points at `scripts/agents/routine.md`. See
   Music profile and calendar, and *booked* gigs, one row per night); only booked gigs
   are announced, since announcing a show that then falls through is worse than none.
   `list_existing_promo_drafts` gives each draft's status, the only account the agent has
-  of what the artist did: `draft` unread, `approved` liked, `published` posted.
+  of what the artist did: `draft` unread, `approved` liked, `published` posted. The last
+  five approved or published drafts also come back whole (`PROMO_FULL_DRAFTS`), as the
+  sample of how the artist lets a post sound; the body of anything else does not travel.
+  `list_artist_library` (`GET /api/artist/library`) is the only part of the library an
+  agent may read, and it is the public EPK's cut (`shared/promoLibrary.ts`): confirmed,
+  public-facing entries, no documents, and a figure past its review date is left out
+  and named in `leftOut` rather than offered, because a stale follower count is a wrong
+  sentence in a caption.
 - **The heartbeat is the agent's job.** A routine that crashes or forgets `log_run`
   leaves no row. What catches it is `shared/taskCadence.ts`: a schedule that goes
   quiet raises a **condition** (derived, self-healing) rated `critical`, because

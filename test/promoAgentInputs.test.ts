@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  PROMO_FULL_CHARS,
+  PROMO_FULL_DRAFTS,
   PROMO_OPENING_CHARS,
   RECENT_SHOW_DAYS,
   listGigs,
@@ -63,14 +65,52 @@ describe('the gig list the check-in reads', () => {
 })
 
 describe('the promo draft list the check-in reads', () => {
-  it('gives id, month, title, status, date and the opening of the copy, and not the copy', async () => {
+  it('gives id, month, title, status, date and the opening of the copy, and not the copy of a draft nobody touched', async () => {
     const long = 'Word '.repeat(80)
-    serve([{ id: 9, month: '2026-10', title: 'New single', content: long, status: 'approved', createdAt: '2026-10-01T13:00:00.000Z', tenantId: 'tnt_0001' }])
+    serve([{ id: 9, month: '2026-10', title: 'New single', content: long, status: 'draft', createdAt: '2026-10-01T13:00:00.000Z', tenantId: 'tnt_0001' }])
     const [draft] = await listPromoDrafts(cfg)
     expect(Object.keys(draft).sort()).toEqual(['createdAt', 'id', 'month', 'opening', 'status', 'title'])
-    expect(draft.status).toBe('approved')
     expect(draft.opening.length).toBeLessThanOrEqual(PROMO_OPENING_CHARS + 3)
     expect(draft.opening.endsWith('...')).toBe(true)
+  })
+
+  it('also gives the whole text of one the artist approved or posted, line breaks kept', async () => {
+    const body = 'First line of the post.\n\nSecond paragraph, as they let it stand.'
+    serve([
+      { id: 3, month: '2026-10', title: 'Posted', content: body, status: 'published', createdAt: null },
+      { id: 2, month: '2026-09', title: 'Liked', content: body, status: 'approved', createdAt: null },
+    ])
+    const [posted, liked] = await listPromoDrafts(cfg)
+    expect(posted.content).toBe(body)
+    expect(liked.content).toBe(body)
+    expect(posted.opening).not.toMatch(/\n/)
+  })
+
+  it('brings back only the last few in full, newest first, and cuts a long one at a word', async () => {
+    const rows = Array.from({ length: PROMO_FULL_DRAFTS + 2 }, (_, i) => ({
+      id: 100 - i, month: '2026-10', title: `Post ${i}`, content: `Body ${i}`, status: 'published', createdAt: null,
+    }))
+    rows.push({ id: 1, month: '2026-01', title: 'Long', content: 'alpha '.repeat(600), status: 'approved', createdAt: null })
+    serve(rows)
+    const out = await listPromoDrafts(cfg)
+    expect(out.filter((d) => d.content !== undefined).map((d) => d.id)).toEqual([100, 99, 98, 97, 96])
+    // The long one is the eighth row, so it is past the five and comes back without a body.
+    expect(out[out.length - 1]).not.toHaveProperty('content')
+
+    serve([{ id: 1, month: '2026-01', title: 'Long', content: 'alpha '.repeat(600), status: 'approved', createdAt: null }])
+    const [long] = await listPromoDrafts(cfg)
+    expect(long.content!.length).toBeLessThanOrEqual(PROMO_FULL_CHARS + 3)
+    expect(long.content).toMatch(/alpha\.\.\.$/)
+  })
+
+  it('does not count a draft nobody touched against the five', async () => {
+    serve([
+      { id: 5, month: '2026-10', title: 'Waiting', content: 'unread', status: 'draft', createdAt: null },
+      { id: 4, month: '2026-09', title: 'Posted', content: 'out', status: 'published', createdAt: null },
+    ])
+    const [waiting, posted] = await listPromoDrafts(cfg)
+    expect(waiting).not.toHaveProperty('content')
+    expect(posted.content).toBe('out')
   })
 
   it('cuts at a word and puts the copy on one line', async () => {
@@ -228,6 +268,23 @@ describe('the check-in\'s tools and its prompt agree', () => {
     expect(TOOLS_BY_AGENT['sync-pitch-research']).not.toContain('list_shows')
     expect(prompt).toMatch(/never filed as a gig in Scout/)
     expect(prompt).toMatch(/whichever source it\s+came from/)
+  })
+
+  it('reads the artist\'s links from the library, which the research agents are not offered', () => {
+    expect(TOOLS_BY_AGENT[agent]).toContain('list_artist_library')
+    expect(TOOLS_BY_AGENT['gig-festival-scan']).not.toContain('list_artist_library')
+    expect(TOOLS_BY_AGENT['sync-pitch-research']).not.toContain('list_artist_library')
+    for (const field of ['leftOut', 'asOf']) {
+      expect(prompt, field).toContain(`\`${field}\``)
+      expect(TOOL_SPECS.list_artist_library.description, field).toContain(field)
+    }
+    // A link is read from the library and never written from memory.
+    expect(prompt).toMatch(/never write an address from\s+memory/)
+  })
+
+  it('is told the last drafts come back whole, in the prompt and in the tool', () => {
+    expect(prompt).toContain('`content`')
+    expect(TOOL_SPECS.list_existing_promo_drafts.description).toContain('content')
   })
 
   it('uses the fields the show list really returns', () => {

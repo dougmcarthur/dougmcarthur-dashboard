@@ -42,6 +42,7 @@ import {
   listDocumentsToRead,
   listGigs,
   listPromoDrafts,
+  listArtistLibrary,
   listReferenceDocs,
   listShows,
   listSyncTargets,
@@ -81,6 +82,7 @@ function toolsFor(agent: AgentId, cfg: ApiConfig, counter: { added: number }) {
     list_existing_gigs: async () => JSON.stringify(await listGigs(cfg)),
     list_existing_sync_targets: async () => JSON.stringify(await listSyncTargets(cfg)),
     list_existing_promo_drafts: async () => JSON.stringify(await listPromoDrafts(cfg)),
+    list_artist_library: async () => JSON.stringify(await listArtistLibrary(cfg)),
     list_shows: async () => JSON.stringify(await listShows(cfg)),
     create_gig_opportunity: async (input) => {
       const result = await createGig(cfg, { ...input, status: 'discovered' })

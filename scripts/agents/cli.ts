@@ -48,6 +48,7 @@ import {
   listDocumentsToRead,
   listGigs,
   listPromoDrafts,
+  listArtistLibrary,
   listReferenceDocs,
   listShows,
   listSyncTargets,
@@ -143,6 +144,8 @@ async function call(tool: ToolName, cfg: ApiConfig, body: Record<string, unknown
       return listSyncTargets(cfg)
     case 'list_existing_promo_drafts':
       return listPromoDrafts(cfg)
+    case 'list_artist_library':
+      return listArtistLibrary(cfg)
     case 'list_shows':
       return listShows(cfg)
     case 'create_gig_opportunity':

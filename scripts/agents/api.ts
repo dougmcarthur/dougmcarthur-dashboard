@@ -14,6 +14,7 @@
  */
 
 import { SOURCE_LABELS, type MergedShow, type ShowSource } from '../../shared/showMerge'
+import type { PromoLibrary } from '../../shared/promoLibrary'
 
 export interface ApiConfig {
   baseUrl: string
@@ -137,9 +138,16 @@ export async function listSyncTargets(cfg: ApiConfig): Promise<ExistingRow[]> {
  * Without this the monthly run starts every month not knowing what it wrote the
  * last one: a single announcement still sitting at `draft` gets drafted again.
  * `status` is the only account it gets of what the artist did with a draft
- * (`draft` unread, `approved` liked, `published` posted), so it travels; the
- * body does not, because a title and the opening of the copy settle "have I
- * written about this" and a year of full drafts would not.
+ * (`draft` unread, `approved` liked, `published` posted), so it travels. A title
+ * and the opening of the copy settle "have I written about this", so every row
+ * carries those.
+ *
+ * The few the artist did something with also carry the whole text in `content`.
+ * A post they approved or put out is what they let stand, which is the closest
+ * account there is of how they want to sound and of which angles are used up,
+ * and a draft nobody has touched is only the agent's own homework. A year of
+ * full drafts would be thousands of tokens of it, so it is the last
+ * `PROMO_FULL_DRAFTS` of them and each is cut at `PROMO_FULL_CHARS`.
  */
 export interface ExistingPromoDraft {
   id: number
@@ -148,28 +156,55 @@ export interface ExistingPromoDraft {
   status: string | null
   createdAt: string | null
   opening: string
+  /** The whole text, only on a recent approved or published draft. */
+  content?: string
 }
 
 export const PROMO_OPENING_CHARS = 160
+/** How many approved or published drafts come back in full, newest first. */
+export const PROMO_FULL_DRAFTS = 5
+export const PROMO_FULL_CHARS = 2000
+const KEPT_STATUSES = ['approved', 'published']
 
-/** The first words of a draft, on one line, cut at a word. */
-function opening(content: unknown): string {
-  const flat = String(content ?? '').replace(/\s+/g, ' ').trim()
-  if (flat.length <= PROMO_OPENING_CHARS) return flat
-  const cut = flat.slice(0, PROMO_OPENING_CHARS)
+/** `text` on one line, cut at a word once it passes `max`. */
+function cutAtWord(text: unknown, max: number): string {
+  const flat = String(text ?? '').replace(/\s+/g, ' ').trim()
+  if (flat.length <= max) return flat
+  const cut = flat.slice(0, max)
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).trimEnd()}...`
+}
+
+/**
+ * The text as the artist wrote it, line breaks kept, cut at a word past `max`.
+ * A caption's paragraphs are part of how it reads, so they are not flattened.
+ */
+function wholeText(text: unknown, max: number): string {
+  const body = String(text ?? '').trim()
+  if (body.length <= max) return body
+  const cut = body.slice(0, max)
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).trimEnd()}...`
 }
 
 export async function listPromoDrafts(cfg: ApiConfig): Promise<ExistingPromoDraft[]> {
+  // The route answers newest first.
   const rows = await request<Array<Record<string, unknown>>>(cfg, '/promo')
-  return rows.map((row) => ({
-    id: Number(row.id),
-    month: String(row.month ?? ''),
-    title: String(row.title ?? ''),
-    status: (row.status as string) ?? null,
-    createdAt: (row.createdAt as string) ?? null,
-    opening: opening(row.content),
-  }))
+  let full = 0
+  return rows.map((row) => {
+    const status = (row.status as string) ?? null
+    const draft: ExistingPromoDraft = {
+      id: Number(row.id),
+      month: String(row.month ?? ''),
+      title: String(row.title ?? ''),
+      status,
+      createdAt: (row.createdAt as string) ?? null,
+      opening: cutAtWord(row.content, PROMO_OPENING_CHARS),
+    }
+    if (status !== null && KEPT_STATUSES.includes(status) && full < PROMO_FULL_DRAFTS) {
+      full++
+      draft.content = wholeText(row.content, PROMO_FULL_CHARS)
+    }
+    return draft
+  })
 }
 
 /**
@@ -260,6 +295,16 @@ export async function listReferenceDocs(
   cfg: ApiConfig,
 ): Promise<Array<{ id: string; title: string; content: string }>> {
   return request(cfg, '/reference-docs')
+}
+
+/**
+ * The artist's confirmed, public-facing library: links, bios, credited photos,
+ * videos, press quotes and highlights. The cut is made by the Worker
+ * (`shared/promoLibrary.ts`), so what arrives here is already all the agent may
+ * read of it.
+ */
+export async function listArtistLibrary(cfg: ApiConfig): Promise<PromoLibrary> {
+  return request(cfg, '/artist/library')
 }
 
 /** A write, or a description of the write that would have happened. */

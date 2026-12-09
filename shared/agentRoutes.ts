@@ -32,6 +32,10 @@ export const AGENT_ROUTES = [
   // this is where those live. It is a read of listings the artist already
   // publishes; the Bandsintown key is used inside the Worker and never returned.
   { method: 'GET', path: '/api/shows' },
+  // The promo check-in's view of the artist library: confirmed, public-facing
+  // entries only (`shared/promoLibrary.ts`). Not `/api/artist`, which also holds
+  // contact details, fees and paperwork.
+  { method: 'GET', path: '/api/artist/library' },
   // The shared catalog: what is already in it, and a new entry. Research is
   // collected once for every artist, so it files here and not into anybody's
   // list. The route is the owner's agents only.

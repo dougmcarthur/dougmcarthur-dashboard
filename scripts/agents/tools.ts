@@ -34,6 +34,7 @@ export type ToolName =
   | 'list_existing_gigs'
   | 'list_existing_sync_targets'
   | 'list_existing_promo_drafts'
+  | 'list_artist_library'
   | 'list_shows'
   | 'create_gig_opportunity'
   | 'create_sync_target'
@@ -87,9 +88,21 @@ export const TOOL_SPECS = {
     name: 'list_existing_promo_drafts',
     description:
       'Every promo draft already on file, newest first, as id, month, title, status, createdAt and ' +
-      'the opening of the copy. Status is what the artist did with it: draft is not yet read, approved ' +
-      'is liked and not yet marked posted, published is posted. Call this before writing anything so you ' +
-      'do not draft what is already waiting or already went out.',
+      'the opening of the copy. The last few approved or published drafts also carry their whole text ' +
+      'in content. Status is what the artist did with it: draft is not yet read, approved is liked and ' +
+      'not yet marked posted, published is posted. Call this before writing anything so you do not ' +
+      'draft what is already waiting or already went out, and read the full ones for how the artist ' +
+      'lets a post sound.',
+    inputSchema: NO_INPUT,
+  },
+  list_artist_library: {
+    name: 'list_artist_library',
+    description:
+      "The artist's confirmed library, as the name and bios, taglines, facts, videos, audio, photos and " +
+      'links, each with a label, value, credit and asOf (when the artist last confirmed it). This is where ' +
+      'a link for a post comes from: use one only if it is here, and never guess an address. leftOut names ' +
+      'what was held back and why: an entry nobody has confirmed, or a figure past its review date. ' +
+      'Nothing private is in it.',
     inputSchema: NO_INPUT,
   },
   list_shows: {
@@ -272,6 +285,7 @@ export const TOOLS_BY_AGENT: Record<AgentId, readonly ToolName[]> = {
     'list_existing_gigs',
     'list_existing_sync_targets',
     'list_existing_promo_drafts',
+    'list_artist_library',
     'list_shows',
     'create_promo_draft',
   ],

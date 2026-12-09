@@ -172,7 +172,7 @@ their own schedule the symptom is gig rows quietly failing to arrive rather
 than anything announcing itself.
 
 A token issued into `agent_tokens` is narrower than `API_TOKEN` was: it reaches
-the eleven routes research needs and nothing else (`shared/agentRoutes.ts`). It
+the routes research needs and nothing else (`shared/agentRoutes.ts`). It
 is the only credential an agent can hold now — the Claude Code routines and the
 GitHub fallback each have one — because a routine has a shell and
 its credential rides on every request to this host — see

@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { eq, asc } from 'drizzle-orm'
 import { getDb } from '../db'
-import { artistAssets, referenceDocs } from '../db/schema'
+import { artistAssets, referenceDocs, tenants } from '../db/schema'
 import { scoped, withTenant, type TenantId } from '../db/scope'
 import { tenantOf, type AppEnv } from '../context'
 import {
@@ -19,6 +19,7 @@ import {
 } from '../../shared/artistAssets'
 import { classifyQuestion, kindByKey, targetLength } from '../../shared/questionKinds'
 import { readAnswers } from '../lib/answers'
+import { buildPromoLibrary } from '../../shared/promoLibrary'
 import { extractAll, type AssetProposal } from '../../shared/artistSource'
 import type { Env } from '../types'
 
@@ -117,6 +118,22 @@ artist.get('/epk', async (c) => {
     .from(artistAssets)
     .where(scoped(artistAssets, tenantOf(c)))) as ArtistAsset[]
   return c.json(assembleEpk(rows, { audience: raw as EpkAudience, today: todayOf(c) }))
+})
+
+/**
+ * The library as the promo check-in reads it: what the artist has confirmed
+ * and meant for strangers, with an overdue figure left out and named
+ * (`shared/promoLibrary.ts`). An agent token may call this exact path and no
+ * other part of the library, so the cut is made here and not in the agent.
+ */
+artist.get('/library', async (c) => {
+  const db = getDb(c.env.DB)
+  const tenant = tenantOf(c)
+  const [rows, account] = await Promise.all([
+    db.select().from(artistAssets).where(scoped(artistAssets, tenant)) as Promise<ArtistAsset[]>,
+    db.select().from(tenants).where(eq(tenants.id, tenant)).get(),
+  ])
+  return c.json(buildPromoLibrary(rows, { name: account?.displayName ?? null, today: todayOf(c) }))
 })
 
 /**
