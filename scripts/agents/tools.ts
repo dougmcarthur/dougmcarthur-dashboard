@@ -66,7 +66,8 @@ export const TOOL_SPECS = {
     name: 'read_reference_docs',
     description:
       "Read the artist's own reference documents — bio, press kit, goals, style guide. " +
-      'Call this first: it is what tells you who you are researching for.',
+      'Call this first: it is what tells you who you are researching for, and its style guide is ' +
+      'the authority on how anything you draft should sound.',
     inputSchema: NO_INPUT,
   },
   list_existing_gigs: {
@@ -198,7 +199,10 @@ export const TOOL_SPECS = {
         notes: { type: 'string', description: 'What they place, terms, why this is a fit, and what is unconfirmed' },
         pitchDraft: {
           type: 'string',
-          description: 'A drafted pitch for the artist to review. Leave it out when submissionPolicy is closed',
+          description:
+            'A drafted pitch for the artist to review, in their own voice and in whole sentences that follow ' +
+            'from one another. Under 190 words. Put a bracketed gap inside a finished sentence for anything ' +
+            'unconfirmed. Leave it out when submissionPolicy is closed',
         },
       },
       required: ['name', 'notes', 'submissionPolicy'],
@@ -218,7 +222,13 @@ export const TOOL_SPECS = {
           type: 'string',
           description: 'A short title in plain words, as a person would write it. Not a file name or slug.',
         },
-        content: { type: 'string' },
+        content: {
+          type: 'string',
+          description:
+            'The post or caption as the artist would publish it, in their own voice and in whole sentences ' +
+            'that follow from one another. Facts come only from what is on file; the sentences around them ' +
+            'are yours to write. A fact you lack is a bracketed gap inside a finished sentence.',
+        },
       },
       required: ['month', 'title', 'content'],
       additionalProperties: false,
@@ -354,10 +364,10 @@ export function termsNote(input: Record<string, unknown>): { termsNote?: string 
  * What to tell the agent about a pitch it just filed.
  *
  * Past roughly 190 words a pitch no longer fits in a `mailto:` link, so the
- * artist loses the one-click route into whatever mail client they use. That
- * is the lesser reason. The greater one is that a cold pitch competing with a
- * hundred others gets read when it is short — see shared/mailto.ts for where
- * the number comes from, and the prompt for why 150 rather than 190.
+ * artist loses the one-click route into whatever mail client they use. That is
+ * the only reason for a limit: the prompt sets no target below 190, because a
+ * number to aim at produced clipped fragments. See shared/mailto.ts for where
+ * the number comes from.
  */
 export function pitchLengthNote(pitch: string | undefined): { note?: string } {
   if (!pitch) return {}
@@ -366,6 +376,7 @@ export function pitchLengthNote(pitch: string | undefined): { note?: string } {
   return {
     note:
       `This pitch is ${words} words. Past about 190 it no longer fits a mailto: link, ` +
-      `so the artist loses the one-click route into their mail client. Aim for 150 on the next one.`,
+      `so the artist loses the one-click route into their mail client. On the next one, cut a point ` +
+      `and keep the words that connect the points.`,
   }
 }

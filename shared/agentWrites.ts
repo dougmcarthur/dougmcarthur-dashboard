@@ -20,9 +20,9 @@ export type AgentWriteKind = 'gig' | 'sync' | 'promo' | 'taskRun'
 
 /**
  * Field ceilings. Generous next to anything the agents write — a gig row
- * averages 1.8 KB and a pitch is 150 words — so a limit hit is a runaway or an
+ * averages 1.8 KB and a pitch is under 190 words — so a limit hit is a runaway or an
  * attack, not a long week. `pitchDraft` is the one to be careful with: the
- * prompt asks for 150 words and the tool nudges at 190, but a hard rejection
+ * prompt asks for under 190 words and the tool nudges past it, but a hard rejection
  * would lose a draft over an encoding limit, so the ceiling sits far above it.
  */
 export const AGENT_TEXT_MAX = {

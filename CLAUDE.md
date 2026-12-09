@@ -377,8 +377,10 @@ does not compile. `src/index.ts` is the only place that sets either.
   lowest credible figure (`mailto` 1,800, Gmail 4,000). **Copy is never withheld**
   (`test/uiConsistency.test.ts` fails if it sits behind that test). Encoding is not
   `encodeURIComponent` alone: it leaves `!'()*` and writes newlines as `%0A` not
-  `%0D%0A`. `sync-pitch-research` is told to write 150 words, for the editorial reason
-  (a cold pitch competes with a hundred others), not the technical one; the tool
+  `%0D%0A`. `sync-pitch-research` is told to stay under 190 words, the `mailto`
+  ceiling, with no target below it (a number to aim at made the drafts clipped
+  fragments), and every drafting prompt and tool field says to write whole,
+  connected sentences in the artist's own voice from their style guide. The tool
   result feeds the word count back as guidance, never a refusal.
 
 ## Google and other connections
