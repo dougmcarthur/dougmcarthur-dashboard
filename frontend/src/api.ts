@@ -23,9 +23,10 @@ export type {
   GigOpportunity,
   SyncTarget,
   PromoDraft,
+  PromoPatch,
 } from '../../shared/types'
 
-import type { GigOpportunity, SyncTarget, PromoDraft } from '../../shared/types'
+import type { GigOpportunity, SyncTarget, PromoDraft, PromoPatch } from '../../shared/types'
 import type { ReviewFilter, ReviewItem, QueueSummary } from '../../shared/reviewQueue'
 
 export type {
@@ -1290,7 +1291,7 @@ export const api = {
   },
   promo: {
     list: () => apiFetch<PromoDraft[]>('/promo'),
-    patch: (id: number, body: Partial<PromoDraft>) =>
+    patch: (id: number, body: PromoPatch) =>
       apiFetch<PromoDraft>(`/promo/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
     delete: (id: number) => apiFetch<{ ok: boolean }>(`/promo/${id}`, { method: 'DELETE' }),
   },

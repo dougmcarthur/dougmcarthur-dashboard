@@ -1,4 +1,4 @@
-import type { GigOpportunity, SyncTarget, PromoDraft } from '../../api'
+import type { GigOpportunity, SyncTarget, PromoPatch } from '../../api'
 import type { ReviewItem } from '../../../../shared/reviewQueue'
 import { gigMoves, gigStageLabel, type GigMove } from '../../../../shared/gigStage'
 import { promoMoves } from '../../../../shared/decisionCopy'
@@ -38,7 +38,7 @@ export function DecisionBar({
   item: ReviewItem
   onGig: (body: Partial<GigOpportunity>) => void
   onSync: (body: Partial<SyncTarget>) => void
-  onPromo: (body: Partial<PromoDraft>) => void
+  onPromo: (body: PromoPatch) => void
   isSaving: boolean
 }) {
   const buttons: Array<{ label: string; variant: ButtonVariant; title?: string; run: () => void }> = []

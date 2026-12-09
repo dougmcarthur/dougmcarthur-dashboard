@@ -168,6 +168,12 @@ export const promoDrafts = sqliteTable('promo_drafts', {
   status: text('status').default('draft'),
   /** Where it will be posted (`shared/promoChannels.ts`); null for a draft that never said. */
   channel: text('channel'),
+  /** The text the agent first wrote, once the artist has changed it (`shared/promoFeedback.ts`). */
+  originalContent: text('original_content'),
+  editedAt: text('edited_at'),
+  /** Comma-separated ids from `REJECT_REASONS`, on a rejected draft; read with `parseRejectReasons`. */
+  rejectReasons: text('reject_reasons'),
+  rejectNote: text('reject_note'),
   createdAt: text('created_at').notNull(),
 })
 

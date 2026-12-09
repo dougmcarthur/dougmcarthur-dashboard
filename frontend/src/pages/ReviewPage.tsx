@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, type GigOpportunity, type SyncTarget, type PromoDraft } from '../api'
+import { api, type GigOpportunity, type SyncTarget, type PromoPatch } from '../api'
 import { SkeletonList } from '../components/Skeleton'
 import type { ReviewFilter } from '../../../shared/reviewQueue'
 import { QueueRow } from './review/QueueRow'
@@ -188,7 +188,7 @@ export function ReviewPage({ initialFilter }: { initialFilter?: string | null })
     onSuccess: invalidate,
   })
   const patchPromo = useMutation({
-    mutationFn: ({ id, body }: { id: number; body: Partial<PromoDraft> }) => api.promo.patch(id, body),
+    mutationFn: ({ id, body }: { id: number; body: PromoPatch }) => api.promo.patch(id, body),
     onSuccess: invalidate,
   })
   const snooze = useMutation({

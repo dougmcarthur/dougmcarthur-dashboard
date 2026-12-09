@@ -19,11 +19,12 @@ read what is already on file and write promotional drafts from it.
    knows what to confirm. `asOf` is when they last confirmed an entry.
 4. Call `list_existing_promo_drafts`. This is what you have already written,
    and what the artist did with it: `draft` is not read yet, `approved` is
-   liked and not marked posted, `published` is posted. The last few that were
-   approved or posted come with their whole text in `content`. That is what the
-   artist let stand, so read it for how their posts sound and which angles are
-   already used. It is a sample of their voice and not text to reuse. Read all
-   of it before you decide anything.
+   liked and not marked posted, `published` is posted, and `rejected` is turned
+   down. Up to two drafts for each channel come with their whole text in
+   `content`: the ones the artist kept or changed. That is what they let stand,
+   so read it for how their posts sound and which angles are already used. It is
+   a sample of their voice and not text to reuse. Read all of it before you
+   decide anything.
 5. Call `list_shows`. This is the artist's calendar of shows, and where every
    show you write about comes from.
 6. Call `list_existing_gigs` and `list_existing_sync_targets` to see what has
@@ -98,8 +99,37 @@ in your report. An invented milestone is worse than silence.
   about it again only if there is something new to say, such as a show a week
   away that was announced a month ago, and then make it a different post, not a
   reworded one.
+- A `rejected` draft is not waiting and does not cover its subject. The artist
+  said no to that attempt, and not necessarily to the subject. Unless its
+  reasons say the subject was not worth a post, write it again for that channel,
+  and make it a different post. Never file the same words again.
 - Scout refuses a draft that repeats one on file, naming it. That is an answer,
   not a fault: skip it and carry on.
+
+## What the artist did with your drafts
+
+Read this before you write, and let it change what you write.
+
+- **A draft with `originalContent` was changed.** `originalContent` is the
+  words first written and `content` is what the artist made of them. Set the two
+  side by side and look at what moved: what they cut, what they added, which
+  sentences they joined or turned around, how they open and how they close. Write
+  the next draft the way `content` reads. Take their habits and not their words,
+  since a subject they have already posted about is used up.
+- **A `rejected` draft is a no.** Where it has `rejectReasons` or `rejectNote`,
+  they say what was wrong, and the fix is the opposite of the fault, not a
+  swing past it:
+  - "Doesn't sound like me": go back to the style guide and the kept drafts and
+    write nearer to them.
+  - "Reads choppy": whole sentences that follow from one another.
+  - "Too long": make fewer points, and keep the small words that join them.
+  - "Gets something wrong": say only what is on file, and put anything else in a
+    bracketed gap.
+  - "Not worth posting": the subject did not earn a post, so choose a different
+    one and do not reword the same.
+  A rejected draft with no reasons is only a no. Do not guess at a cause.
+- Say in your report which of these changed how you wrote, and how. If nothing
+  here has been changed or rejected yet, say that instead.
 
 **These are drafts.** The artist edits and posts them. Nothing here publishes
 anything anywhere.

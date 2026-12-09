@@ -365,7 +365,10 @@ const PUBLISH_PROMO: PromoMove = {
  */
 export function promoMoves(status: string): PromoMove[] {
   if (status === 'draft') return [APPROVE_PROMO, PUBLISH_PROMO]
-  if (status === 'published') return []
+  // Rejected is the artist's own decision, made on the Promo page. Reading it as
+  // approved, as an unlisted status is, would offer to mark a draft they turned
+  // down as published.
+  if (status === 'published' || status === 'rejected') return []
   return [PUBLISH_PROMO]
 }
 
@@ -404,6 +407,9 @@ export function decisionFor(item: DecisionInput): Decision {
     const actions = promoMoves(status).slice(0, 1).map((m) => m.action)
     if (status === 'published') {
       return { badge: 'Published', rationale: 'Published. Nothing left to decide.', actions }
+    }
+    if (status === 'rejected') {
+      return { badge: 'Rejected', rationale: 'You rejected this draft. Nothing left to decide.', actions }
     }
     return {
       badge: status === 'draft' ? 'New' : 'Not published',

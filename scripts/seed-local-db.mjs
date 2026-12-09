@@ -311,10 +311,17 @@ const monthKey = (offset) => {
   return d.toISOString().slice(0, 7)
 }
 
+// Every row names every column: `insert()` takes its columns from the first row.
+// The states the Promo screen is built for: waiting, posted, one the artist
+// changed (so the original is there to show and restore), and one they turned
+// down with a reason and a note.
+const NO_FEEDBACK = { original_content: null, edited_at: null, reject_reasons: null, reject_note: null }
 const promoRows = [
-  { month: monthKey(0), title: 'New single announcement', content: 'Draft copy for the single announcement. Jane will want to add the credits before this goes out.', status: 'draft', channel: 'instagram', created_at: stamp(-6), tenant_id: OWNER },
-  { month: monthKey(-1), title: 'House concert season wrap', content: 'Thanks to everyone who hosted a show this winter.', status: 'published', channel: null, created_at: stamp(-38), tenant_id: OWNER },
-  { month: monthKey(1), title: 'Festival season preview', content: 'Placeholder — needs the confirmed dates first.', status: 'draft', channel: 'website', created_at: stamp(-1), tenant_id: OWNER },
+  { month: monthKey(0), title: 'New single announcement', content: 'Draft copy for the single announcement. Jane will want to add the credits before this goes out.', status: 'draft', channel: 'instagram', ...NO_FEEDBACK, created_at: stamp(-6), tenant_id: OWNER },
+  { month: monthKey(-1), title: 'House concert season wrap', content: 'Thanks to everyone who hosted a show this winter.', status: 'published', channel: null, ...NO_FEEDBACK, created_at: stamp(-38), tenant_id: OWNER },
+  { month: monthKey(1), title: 'Festival season preview', content: 'Placeholder — needs the confirmed dates first.', status: 'draft', channel: 'website', ...NO_FEEDBACK, created_at: stamp(-1), tenant_id: OWNER },
+  { month: monthKey(0), title: 'Winter show roundup', content: 'Three nights this month, and we would love to see you at any of them. The first is a small room, so come early.', status: 'published', channel: 'instagram', original_content: 'Three shows. Small room. Come early.', edited_at: stamp(-9), reject_reasons: null, reject_note: null, created_at: stamp(-10), tenant_id: OWNER },
+  { month: monthKey(0), title: 'Winter show roundup', content: 'Shows. Dates below. Be there.', status: 'rejected', channel: 'facebook', original_content: null, edited_at: null, reject_reasons: 'off_voice,choppy', reject_note: 'Reads like a list. I would say more than this.', created_at: stamp(-8), tenant_id: OWNER },
 ]
 
 const assets = [

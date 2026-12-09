@@ -2,14 +2,17 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   PROMO_FULL_CHARS,
-  PROMO_FULL_DRAFTS,
+  PROMO_FULL_PER_CHANNEL,
+  PROMO_NOTE_CHARS,
   PROMO_OPENING_CHARS,
+  PROMO_REJECTED_DETAILS,
   RECENT_SHOW_DAYS,
   listGigs,
   listPromoDrafts,
   listShows,
   type ApiConfig,
 } from '../scripts/agents/api'
+import { REJECT_REASONS } from '../shared/promoFeedback'
 import type { MergedShow } from '../shared/showMerge'
 import { TOOLS_BY_AGENT, TOOL_SPECS, type ToolName } from '../scripts/agents/tools'
 
@@ -86,15 +89,15 @@ describe('the promo draft list the check-in reads', () => {
     expect(posted.opening).not.toMatch(/\n/)
   })
 
-  it('brings back only the last few in full, newest first, and cuts a long one at a word', async () => {
-    const rows = Array.from({ length: PROMO_FULL_DRAFTS + 2 }, (_, i) => ({
-      id: 100 - i, month: '2026-10', title: `Post ${i}`, content: `Body ${i}`, status: 'published', createdAt: null,
+  it('brings back only the newest few in full for each channel, and cuts a long one at a word', async () => {
+    const rows = Array.from({ length: PROMO_FULL_PER_CHANNEL + 2 }, (_, i) => ({
+      id: 100 - i, month: '2026-10', title: `Post ${i}`, content: `Body ${i}`, status: 'published', channel: 'instagram', createdAt: null,
     }))
-    rows.push({ id: 1, month: '2026-01', title: 'Long', content: 'alpha '.repeat(600), status: 'approved', createdAt: null })
+    rows.push({ id: 1, month: '2026-01', title: 'Long', content: 'alpha '.repeat(600), status: 'approved', channel: 'instagram', createdAt: null })
     serve(rows)
     const out = await listPromoDrafts(cfg)
-    expect(out.filter((d) => d.content !== undefined).map((d) => d.id)).toEqual([100, 99, 98, 97, 96])
-    // The long one is the eighth row, so it is past the five and comes back without a body.
+    expect(out.filter((d) => d.content !== undefined).map((d) => d.id)).toEqual([100, 99])
+    // The long one is the last row, so it is past the newest two and comes back without a body.
     expect(out[out.length - 1]).not.toHaveProperty('content')
 
     serve([{ id: 1, month: '2026-01', title: 'Long', content: 'alpha '.repeat(600), status: 'approved', createdAt: null }])
@@ -103,7 +106,86 @@ describe('the promo draft list the check-in reads', () => {
     expect(long.content).toMatch(/alpha\.\.\.$/)
   })
 
-  it('does not count a draft nobody touched against the five', async () => {
+  it('gives each channel its own samples, so one channel\'s run of posts does not push the others out', async () => {
+    // Newest first: four Instagram posts, then a Facebook one and a website one,
+    // and a draft from before channels. Five newest overall would be all Instagram.
+    const post = (id: number, channel: string | null) => ({
+      id, month: '2026-10', title: `Post ${id}`, content: `Body ${id}`, status: 'published', channel, createdAt: null,
+    })
+    serve([post(9, 'instagram'), post(8, 'instagram'), post(7, 'instagram'), post(6, 'instagram'), post(5, 'facebook'), post(4, 'website'), post(3, null), post(2, 'facebook')])
+    const out = await listPromoDrafts(cfg)
+    expect(out.filter((d) => d.content !== undefined).map((d) => d.id)).toEqual([9, 8, 5, 4, 3, 2])
+  })
+
+  it('also brings back one the artist changed, with what was first written beside it, whether or not it was marked posted', async () => {
+    serve([
+      { id: 5, month: '2026-10', title: 'Changed', content: 'Their version, whole sentences.', originalContent: 'Fragment. Another.', status: 'draft', channel: 'instagram', createdAt: null },
+      { id: 4, month: '2026-10', title: 'Untouched', content: 'unread', status: 'draft', channel: 'instagram', createdAt: null },
+    ])
+    const [changed, untouched] = await listPromoDrafts(cfg)
+    expect(changed.content).toBe('Their version, whole sentences.')
+    expect(changed.originalContent).toBe('Fragment. Another.')
+    expect(untouched).not.toHaveProperty('content')
+    expect(untouched).not.toHaveProperty('originalContent')
+  })
+
+  it('says nothing of an original that matches the text, and none for a draft that was kept as written', async () => {
+    serve([
+      { id: 5, month: '2026-10', title: 'Same', content: 'Same words.', originalContent: ' Same words. ', status: 'published', createdAt: null },
+      { id: 4, month: '2026-10', title: 'Plain', content: 'Plain.', status: 'published', createdAt: null },
+    ])
+    const [same, plain] = await listPromoDrafts(cfg)
+    expect(same).not.toHaveProperty('originalContent')
+    expect(plain).not.toHaveProperty('originalContent')
+  })
+
+  it('carries an original only on a sample that got its place, not past the per-channel limit', async () => {
+    const row = (id: number) => ({
+      id, month: '2026-10', title: `P${id}`, content: `Mine ${id}`, originalContent: `Theirs ${id}`, status: 'published', channel: 'instagram', createdAt: null,
+    })
+    serve([row(5), row(4), row(3)])
+    const out = await listPromoDrafts(cfg)
+    expect(out.map((d) => d.originalContent !== undefined)).toEqual([true, true, false])
+  })
+
+  it('gives a rejected draft\'s reasons in the artist\'s words, and never its text, and never as a voice sample', async () => {
+    serve([
+      { id: 5, month: '2026-10', title: 'No', content: 'The words that missed.', originalContent: 'Older words.', status: 'rejected', rejectReasons: 'off_voice,choppy', rejectNote: 'Stiff, and it reads like a list.', channel: 'instagram', createdAt: null },
+    ])
+    const [no] = await listPromoDrafts(cfg)
+    expect(no.status).toBe('rejected')
+    expect(no.rejectReasons).toEqual(["Doesn't sound like me", 'Reads choppy'])
+    expect(no.rejectNote).toBe('Stiff, and it reads like a list.')
+    expect(no).not.toHaveProperty('content')
+    expect(no).not.toHaveProperty('originalContent')
+  })
+
+  it('leaves out a reason it does not know, and says nothing for a rejection with no reasons', async () => {
+    serve([
+      { id: 5, month: '2026-10', title: 'A', content: 'x', status: 'rejected', rejectReasons: 'from_the_future', createdAt: null },
+      { id: 4, month: '2026-10', title: 'B', content: 'y', status: 'rejected', rejectReasons: null, rejectNote: '  ', createdAt: null },
+    ])
+    const [a, b] = await listPromoDrafts(cfg)
+    expect(a).not.toHaveProperty('rejectReasons')
+    expect(b).not.toHaveProperty('rejectReasons')
+    expect(b).not.toHaveProperty('rejectNote')
+  })
+
+  it('cuts a long note, and gives reasons for only the newest rejections', async () => {
+    const rows = Array.from({ length: PROMO_REJECTED_DETAILS + 1 }, (_, i) => ({
+      id: 50 - i, month: '2026-10', title: `No ${i}`, content: 'x', status: 'rejected', rejectReasons: 'too_long',
+      rejectNote: i === 0 ? 'word '.repeat(200) : null, createdAt: null,
+    }))
+    serve(rows)
+    const out = await listPromoDrafts(cfg)
+    expect(out[0].rejectNote!.length).toBeLessThanOrEqual(PROMO_NOTE_CHARS + 3)
+    expect(out.filter((d) => d.rejectReasons !== undefined)).toHaveLength(PROMO_REJECTED_DETAILS)
+    expect(out[out.length - 1]).not.toHaveProperty('rejectReasons')
+    // Still listed, so the agent knows the subject was tried.
+    expect(out[out.length - 1].status).toBe('rejected')
+  })
+
+  it('does not count a draft nobody touched against the limit', async () => {
     serve([
       { id: 5, month: '2026-10', title: 'Waiting', content: 'unread', status: 'draft', createdAt: null },
       { id: 4, month: '2026-09', title: 'Posted', content: 'out', status: 'published', createdAt: null },
@@ -303,9 +385,27 @@ describe('the check-in\'s tools and its prompt agree', () => {
     expect(prompt).toMatch(/same subject on a channel\s+with no draft is not covered/)
   })
 
-  it('is told the last drafts come back whole, in the prompt and in the tool', () => {
+  it('is told which drafts come back whole, in the prompt and in the tool', () => {
     expect(prompt).toContain('`content`')
     expect(TOOL_SPECS.list_existing_promo_drafts.description).toContain('content')
+    // Per channel, as the code does it, and not "the last few".
+    expect(prompt).toMatch(/Up to two drafts for each channel/)
+    expect(TOOL_SPECS.list_existing_promo_drafts.description).toMatch(/two kept or changed\s+drafts for each channel/)
+    expect(PROMO_FULL_PER_CHANNEL).toBe(2)
+  })
+
+  it('is told what the artist\'s edits and rejections are, with the same names the list uses', () => {
+    for (const field of ['originalContent', 'rejectReasons', 'rejectNote', 'rejected']) {
+      expect(prompt, field).toContain(`\`${field}\``)
+      expect(TOOL_SPECS.list_existing_promo_drafts.description, field).toContain(field)
+    }
+    // A rejection frees the subject, and the prompt says how the Worker treats the words.
+    expect(prompt).toMatch(/does not cover its subject/)
+    expect(prompt).toMatch(/Never file the same words again/)
+  })
+
+  it('answers every reason the artist can pick, so none reaches the agent unexplained', () => {
+    for (const r of REJECT_REASONS) expect(prompt, r.id).toContain(`"${r.label}"`)
   })
 
   it('uses the fields the show list really returns', () => {

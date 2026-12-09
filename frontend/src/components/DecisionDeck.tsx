@@ -1,7 +1,7 @@
 import { beyondReachNote } from '../../../shared/artistFocus'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, type GigOpportunity, type SyncTarget, type PromoDraft } from '../api'
+import { api, type GigOpportunity, type SyncTarget, type PromoPatch } from '../api'
 import type { ReviewItem } from '../../../shared/reviewQueue'
 import { flagTone } from '../../../shared/flagTone'
 import {
@@ -255,7 +255,7 @@ export function DecisionDeck({
       } else if (target.source.kind === 'sync') {
         await api.sync.patch(target.id, body as Partial<SyncTarget>)
       } else {
-        await api.promo.patch(target.id, body as Partial<PromoDraft>)
+        await api.promo.patch(target.id, body as PromoPatch)
       }
     },
     onSuccess: invalidate,

@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, type PromoDraft } from '../api'
+import { api, type PromoPatch } from '../api'
 import { StatusBadge } from '../components/StatusBadge'
 import { Chevron } from '../components/Chevron'
 import { SkeletonList } from '../components/Skeleton'
 import { FILTER } from '../components/ui/Field'
 import { Button } from '../components/ui/Button'
-import { CopyButton } from '../components/CopyButton'
 import { Banner, Card, EmptyState } from '../components/ui/Surface'
 import { PageHeading } from '../components/PageHeading'
 import { useConfirm } from '../components/ui/ConfirmModal'
 import { titleLabel } from '../../../shared/humanise'
-import { PROMO_CHANNELS, channelLabel, channelLimit, isPromoChannel } from '../../../shared/promoChannels'
+import { channelLabel } from '../../../shared/promoChannels'
+import { PromoDraftPanel } from './PromoDraftPanel'
 
 /** "2026-09" is a key, not a label. */
 function monthLabel(m: string): string {
@@ -39,7 +39,7 @@ export function PromoDraftsPage() {
   })
 
   const patchMutation = useMutation({
-    mutationFn: ({ id, body }: { id: number; body: Partial<PromoDraft> }) =>
+    mutationFn: ({ id, body }: { id: number; body: PromoPatch }) =>
       api.promo.patch(id, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['promo'] }),
   })
@@ -97,7 +97,8 @@ export function PromoDraftsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <PageHeading page="promo" title="Promo" />
-        <div className="flex items-center gap-2">
+        {/* Three filters are wider than a phone, so they wrap. */}
+        <div className="flex items-center gap-2 flex-wrap">
           {statuses.length > 1 && (
             <select
               value={statusFilter}
@@ -156,17 +157,16 @@ export function PromoDraftsPage() {
             // An agent may name a draft like a file (`august-show-run-social`).
             const label = titleLabel(draft.title)
             const channel = channelLabel(draft.channel)
-            const limit = channelLimit(draft.channel)
             return (
               <div key={draft.id}>
                 <div
                   onClick={() => toggleExpand(draft.id)}
-                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${
+                  className={`flex items-center gap-x-3 gap-y-2 flex-wrap sm:flex-nowrap px-4 py-3 cursor-pointer transition-colors ${
                     isOpen ? 'bg-sunken' : 'hover:bg-sunken'
                   }`}
                 >
                   <Chevron open={isOpen} />
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-[9rem] sm:min-w-0">
                     <p className="text-sm font-medium text-ink truncate">{label}</p>
                     <p className="text-xs text-muted mt-0.5">
                       {monthLabel(draft.month)}
@@ -210,42 +210,15 @@ export function PromoDraftsPage() {
                 </div>
 
                 {isOpen && (
-                  <div className="px-6 pb-5 pt-3 bg-sunken border-t border-line space-y-3">
-                    <p className="text-sm text-body leading-relaxed whitespace-pre-wrap">
-                      {draft.content}
-                    </p>
-                    <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                      <div className="flex items-center gap-2 flex-wrap text-xs text-muted tabular-nums">
-                        <select
-                          value={draft.channel ?? ''}
-                          disabled={patchMutation.isPending}
-                          onChange={(e) =>
-                            patchMutation.mutate({ id: draft.id, body: { channel: e.target.value || null } })
-                          }
-                          aria-label={`Channel for ${label}`}
-                          className={FILTER}
-                        >
-                          <option value="">No channel</option>
-                          {PROMO_CHANNELS.map((c) => (
-                            <option key={c.id} value={c.id}>{c.label}</option>
-                          ))}
-                          {draft.channel && !isPromoChannel(draft.channel) && (
-                            <option value={draft.channel}>{channel}</option>
-                          )}
-                        </select>
-                        <span>
-                          {draft.content.length.toLocaleString()} characters
-                          {limit !== null ? ` of ${limit.toLocaleString()}` : ''}
-                        </span>
-                        {limit !== null && draft.content.length > limit && (
-                          <span className="text-danger-fg">Over the {channel} limit</span>
-                        )}
-                      </div>
-                      <CopyButton text={draft.content} label={`Copy ${label}`}>
-                        Copy draft
-                      </CopyButton>
-                    </div>
-                  </div>
+                  <PromoDraftPanel
+                    draft={draft}
+                    label={label}
+                    pending={patchMutation.isPending}
+                    confirm={confirm}
+                    patch={(body, handlers) =>
+                      patchMutation.mutate({ id: draft.id, body }, handlers)
+                    }
+                  />
                 )}
               </div>
             )

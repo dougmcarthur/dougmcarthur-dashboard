@@ -15,6 +15,7 @@
 
 import { SOURCE_LABELS, type MergedShow, type ShowSource } from '../../shared/showMerge'
 import type { PromoLibrary } from '../../shared/promoLibrary'
+import { parseRejectReasons, rejectReasonLabel, wasEdited } from '../../shared/promoFeedback'
 
 export interface ApiConfig {
   baseUrl: string
@@ -138,16 +139,23 @@ export async function listSyncTargets(cfg: ApiConfig): Promise<ExistingRow[]> {
  * Without this the monthly run starts every month not knowing what it wrote the
  * last one: a single announcement still sitting at `draft` gets drafted again.
  * `status` is the only account it gets of what the artist did with a draft
- * (`draft` unread, `approved` liked, `published` posted), so it travels. A title
- * and the opening of the copy settle "have I written about this", so every row
- * carries those.
+ * (`draft` unread, `approved` liked, `published` posted, `rejected` turned
+ * down), so it travels. A title and the opening of the copy settle "have I
+ * written about this", so every row carries those.
  *
- * The few the artist did something with also carry the whole text in `content`.
- * A post they approved or put out is what they let stand, which is the closest
- * account there is of how they want to sound and of which angles are used up,
- * and a draft nobody has touched is only the agent's own homework. A year of
- * full drafts would be thousands of tokens of it, so it is the last
- * `PROMO_FULL_DRAFTS` of them and each is cut at `PROMO_FULL_CHARS`.
+ * A few carry the whole text in `content`, because a post the artist let stand
+ * is the closest account there is of how they want to sound and which angles
+ * are used up, and a draft nobody has touched is only the agent's own homework.
+ * That is up to `PROMO_FULL_PER_CHANNEL` for each channel, newest first: a
+ * caption is learned from captions, and the five newest overall could all be
+ * one channel's. A year of full drafts would be thousands of tokens, so each is
+ * cut at `PROMO_FULL_CHARS`.
+ *
+ * Two more things the artist did are kept. A draft they changed carries
+ * `originalContent`, the words the agent first wrote, beside `content`, the
+ * words they settled on: the pair says what they cut, added and reshaped. A
+ * rejected one carries the reasons they picked and any note, which say what
+ * to avoid without handing back the text that missed.
  */
 export interface ExistingPromoDraft {
   id: number
@@ -158,14 +166,23 @@ export interface ExistingPromoDraft {
   status: string | null
   createdAt: string | null
   opening: string
-  /** The whole text, only on a recent approved or published draft. */
+  /** The whole text, only on a draft the artist kept or changed, and only the newest few per channel. */
   content?: string
+  /** What was first written, only where the artist has changed it. Sits beside `content`. */
+  originalContent?: string
+  /** Why it was rejected, in the artist's own list. Only on a rejected draft. */
+  rejectReasons?: string[]
+  /** What they added in their own words. Only on a rejected draft. */
+  rejectNote?: string
 }
 
 export const PROMO_OPENING_CHARS = 160
-/** How many approved or published drafts come back in full, newest first. */
-export const PROMO_FULL_DRAFTS = 5
+/** How many full drafts come back for each channel, newest first. */
+export const PROMO_FULL_PER_CHANNEL = 2
 export const PROMO_FULL_CHARS = 2000
+/** How many rejected drafts carry their reasons, newest first; the rest are listed bare. */
+export const PROMO_REJECTED_DETAILS = 10
+export const PROMO_NOTE_CHARS = 300
 const KEPT_STATUSES = ['approved', 'published']
 
 /** `text` on one line, cut at a word once it passes `max`. */
@@ -187,24 +204,55 @@ function wholeText(text: unknown, max: number): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).trimEnd()}...`
 }
 
+/**
+ * Whether a draft is a sample of how the artist writes: one they kept, or one
+ * they changed. A changed draft counts whether or not they marked it posted
+ * (the edit is the evidence, and marking something posted is a separate chore),
+ * but a rejected one never does, since it is what they turned down.
+ */
+function isVoiceSample(status: string | null, edited: boolean): boolean {
+  if (status === 'rejected') return false
+  return (status !== null && KEPT_STATUSES.includes(status)) || edited
+}
+
 export async function listPromoDrafts(cfg: ApiConfig): Promise<ExistingPromoDraft[]> {
   // The route answers newest first.
   const rows = await request<Array<Record<string, unknown>>>(cfg, '/promo')
-  let full = 0
+  const fullByChannel = new Map<string, number>()
+  let rejected = 0
   return rows.map((row) => {
     const status = (row.status as string) ?? null
+    const channel = text(row.channel)
     const draft: ExistingPromoDraft = {
       id: Number(row.id),
       month: String(row.month ?? ''),
       title: String(row.title ?? ''),
-      channel: text(row.channel),
+      channel,
       status,
       createdAt: (row.createdAt as string) ?? null,
       opening: cutAtWord(row.content, PROMO_OPENING_CHARS),
     }
-    if (status !== null && KEPT_STATUSES.includes(status) && full < PROMO_FULL_DRAFTS) {
-      full++
-      draft.content = wholeText(row.content, PROMO_FULL_CHARS)
+    const original = text(row.originalContent)
+    const edited = original !== null && wasEdited({ originalContent: original, content: String(row.content ?? '') })
+    if (isVoiceSample(status, edited)) {
+      // A draft from before channels is a group of its own, so it is not crowded
+      // out by, and does not crowd out, a channel's samples.
+      const group = channel ?? ''
+      const held = fullByChannel.get(group) ?? 0
+      if (held < PROMO_FULL_PER_CHANNEL) {
+        fullByChannel.set(group, held + 1)
+        draft.content = wholeText(row.content, PROMO_FULL_CHARS)
+        if (edited) draft.originalContent = wholeText(original, PROMO_FULL_CHARS)
+      }
+    }
+    if (status === 'rejected' && rejected < PROMO_REJECTED_DETAILS) {
+      rejected++
+      const reasons = parseRejectReasons(text(row.rejectReasons))
+        .map(rejectReasonLabel)
+        .filter((label): label is string => label !== null)
+      if (reasons.length) draft.rejectReasons = reasons
+      const note = text(row.rejectNote)
+      if (note) draft.rejectNote = cutAtWord(note, PROMO_NOTE_CHARS)
     }
     return draft
   })

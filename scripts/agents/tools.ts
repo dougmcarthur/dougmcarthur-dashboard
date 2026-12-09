@@ -91,11 +91,13 @@ export const TOOL_SPECS = {
     description:
       'Every promo draft already on file, newest first, as id, month, title, channel, status, createdAt ' +
       'and the opening of the copy. channel is where it will be posted, and null on a draft from before ' +
-      'channels. The last few approved or published drafts also carry their whole text ' +
-      'in content. Status is what the artist did with it: draft is not yet read, approved is liked and ' +
-      'not yet marked posted, published is posted. Call this before writing anything so you do not ' +
-      'draft what is already waiting or already went out, and read the full ones for how the artist ' +
-      'lets a post sound.',
+      'channels. Status is what the artist did with it: draft is not yet read, approved is liked and ' +
+      'not yet marked posted, published is posted, rejected is turned down. Up to two kept or changed ' +
+      'drafts for each channel carry their whole text in content, for how the artist lets a post ' +
+      'sound. Where the artist changed a draft, originalContent is the words first written and ' +
+      'content is the words they settled on: write the next one the way content reads. A rejected ' +
+      'draft may carry rejectReasons and rejectNote, which say what to avoid. Call this before ' +
+      'writing anything so you do not draft what is already waiting or already went out.',
     inputSchema: NO_INPUT,
   },
   list_artist_library: {

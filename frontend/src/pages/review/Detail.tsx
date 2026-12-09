@@ -6,7 +6,7 @@ import { shortDate } from '../../format'
 import {
   Section, FactRow, NeedsYou, CopyButton, FlagChip, KindTag, FieldTable, BulletList, RawNote,
 } from '../../components/ReviewPanels'
-import type { GigOpportunity, SyncTarget, PromoDraft } from '../../api'
+import type { GigOpportunity, SyncTarget, PromoPatch } from '../../api'
 import type { ReviewItem } from '../../../../shared/reviewQueue'
 import { DecisionBar } from './DecisionBar'
 import { Caption, Card } from '../../components/ui/Surface'
@@ -33,7 +33,7 @@ export function Detail({
   item: ReviewItem
   onGig: (body: Partial<GigOpportunity>) => void
   onSync: (body: Partial<SyncTarget>) => void
-  onPromo: (body: Partial<PromoDraft>) => void
+  onPromo: (body: PromoPatch) => void
   onSnooze: (until: string | null) => void
   isSaving: boolean
 }) {

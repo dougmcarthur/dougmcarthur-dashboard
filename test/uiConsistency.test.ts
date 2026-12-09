@@ -990,22 +990,75 @@ describe('Phase 2 ergonomics and primitives', () => {
     expect(deck).toContain('sm:hidden')
   })
 
-  it('tracks character count against the draft\'s own channel on PromoDraftsPage', () => {
+  it('tracks character count against the draft\'s own channel in the open panel', () => {
     // The fixed "under 300" hint was for a short-post platform the artist does not
     // use. The limit is the channel's (shared/promoChannels.ts), and a draft with
     // no channel is shown a count and nothing else, since nothing is guessed for it.
-    const promo = readFileSync('frontend/src/pages/PromoDraftsPage.tsx', 'utf8')
-    expect(promo).toContain('draft.content.length')
-    expect(promo).toContain('channelLimit(draft.channel)')
-    expect(promo).toMatch(/Over the \{channel\} limit/)
-    expect(promo).not.toMatch(/fits short post/i)
+    // The count is drawn twice, for the text as it is and for the text being edited.
+    const panel = readFileSync('frontend/src/pages/PromoDraftPanel.tsx', 'utf8')
+    expect(panel).toContain('draft.content.length')
+    expect(panel).toContain('text.length')
+    expect(panel).toContain('channelLimit(draft.channel)')
+    expect(panel.match(/Over the \{channel\} limit/g)).toHaveLength(2)
+    expect(panel).not.toMatch(/fits short post/i)
   })
 
-  it('filters and sets the channel on PromoDraftsPage, with a name on each control', () => {
+  it('filters by channel on PromoDraftsPage and sets it in the open panel, with a name on each control', () => {
     const promo = readFileSync('frontend/src/pages/PromoDraftsPage.tsx', 'utf8')
     expect(promo).toContain('aria-label="Filter by channel"')
-    expect(promo).toMatch(/aria-label=\{`Channel for \$\{label\}`\}/)
-    expect(promo).toContain('channel: e.target.value || null')
+    const panel = readFileSync('frontend/src/pages/PromoDraftPanel.tsx', 'utf8')
+    expect(panel).toMatch(/aria-label=\{`Channel for \$\{label\}`\}/)
+    expect(panel).toContain('channel: e.target.value || null')
+  })
+
+  it('edits a promo draft in place with an explicit Save, and asks before throwing text away', () => {
+    // A change here is read by the agent that writes the next drafts, so it is
+    // committed on purpose and not saved on every keystroke; and Cancel with
+    // unsaved text is a loss that no Undo covers, so it asks.
+    const panel = withoutComments(readFileSync('frontend/src/pages/PromoDraftPanel.tsx', 'utf8'))
+    expect(panel).toMatch(/aria-label=\{`Edit \$\{label\}`\}/)
+    expect(panel).toContain('disabled={pending || !dirty')
+    expect(panel).toContain('Discard your changes?')
+    expect(panel).toContain("e.key === 'Escape'")
+    // Focus goes back to the button that opened the editor.
+    expect(panel).toContain('editButton.current?.focus()')
+  })
+
+  it('shows what the artist changed and lets them put it back, asking first because that discards their edit', () => {
+    const panel = withoutComments(readFileSync('frontend/src/pages/PromoDraftPanel.tsx', 'utf8'))
+    expect(panel).toContain('wasEdited(draft)')
+    expect(panel).toContain('Show original')
+    expect(panel).toContain('Restore original')
+    expect(panel).toMatch(/Restore the original\?/)
+    expect(panel).toContain('aria-expanded={showOriginal}')
+  })
+
+  it('turns a promo draft down in one press, offers the reasons as optional toggles, and undoes without asking', () => {
+    const panel = withoutComments(readFileSync('frontend/src/pages/PromoDraftPanel.tsx', 'utf8'))
+    // The same predicate the Worker refuses by, so the screen cannot offer a move it will not make.
+    expect(panel).toContain('canReject(draft.status)')
+    expect(panel).not.toMatch(/draft\.status\s*[!=]==\s*['"]published['"]/)
+    expect(panel).toContain("patch({ status: 'rejected' })")
+    // Reversible, so there is no confirm on the way in or on the way out.
+    expect(panel).toContain("patch({ status: 'draft' })")
+    const reject = panel.slice(panel.indexOf("patch({ status: 'rejected' })") - 200, panel.indexOf("patch({ status: 'rejected' })"))
+    expect(reject).not.toContain('confirm(')
+    // Reasons come from the shared list, as chips that say whether they are pressed.
+    expect(panel).toContain('REJECT_REASONS.map')
+    expect(panel).toContain('<ToggleChip')
+    expect(panel).toContain('Optional')
+    // A control that saves without a button says that it did.
+    expect(panel).toContain('role="status"')
+    const chip = readFileSync('frontend/src/components/ui/Chip.tsx', 'utf8')
+    expect(chip).toContain('aria-pressed={pressed}')
+    expect(chip).toContain('max-md:min-h-11')
+  })
+
+  it('explains how the artist\'s edits are used behind an info icon, and not as a paragraph on the panel', () => {
+    const panel = withoutComments(readFileSync('frontend/src/pages/PromoDraftPanel.tsx', 'utf8'))
+    expect(panel).toContain("useNote('how your edits and rejections are used')")
+    expect(panel).toContain('{infoButton}')
+    expect(panel).toContain('{explanation}')
   })
 
   it('provides search input on HelpPage', () => {

@@ -133,6 +133,8 @@ export interface KnownPromoDraft {
   content: string
   /** Null or absent for a draft from before channels. */
   channel?: string | null
+  /** `rejected` frees the subject to be written again; absent reads as waiting. */
+  status?: string | null
 }
 
 /**
@@ -145,6 +147,12 @@ export interface KnownPromoDraft {
  * *subject* has been written about already is a judgement, and it belongs to
  * the agent reading `list_existing_promo_drafts`, not to a rule that would
  * refuse a real follow-up.
+ *
+ * A draft the artist rejected does not hold its subject. Turning one down is
+ * how they ask for a different attempt, so the same title on the same channel
+ * is allowed again, and refusing it would leave the agent unable to act on the
+ * rejection it was just shown. The words are another matter: the same text
+ * again is still the thing they said no to.
  */
 export function duplicatePromoDraft(
   incoming: { month: string; title: string; content: string; channel?: string | null },
@@ -156,7 +164,13 @@ export function duplicatePromoDraft(
     // The same subject on a different channel is a different piece of writing,
     // so the title rule asks for the same channel. A draft with no stated channel
     // could be for any, so it counts: refusing a repeat is the cautious answer.
-    if (title && row.month === incoming.month && slug(row.title) === title && sameChannel(row.channel, incoming.channel)) {
+    if (
+      title &&
+      row.status !== 'rejected' &&
+      row.month === incoming.month &&
+      slug(row.title) === title &&
+      sameChannel(row.channel, incoming.channel)
+    ) {
       return row
     }
     // The same words are a repeat on any channel: copy that was not written for

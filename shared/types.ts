@@ -158,6 +158,21 @@ export interface SyncTarget {
   policyOverriddenAt?: string | null
 }
 
+/**
+ * What `PATCH /api/promo/:id` takes. The reasons go in as a list and come back as
+ * the stored comma-separated string on `PromoDraft.rejectReasons`; read them
+ * with `parseRejectReasons`.
+ */
+export interface PromoPatch {
+  month?: string
+  title?: string
+  content?: string
+  status?: string
+  channel?: string | null
+  rejectReasons?: string[]
+  rejectNote?: string | null
+}
+
 export interface PromoDraft {
   id: number
   month: string
@@ -166,5 +181,11 @@ export interface PromoDraft {
   status: string
   /** Where it will be posted; null for a draft written before channels. */
   channel: string | null
+  /** What the agent first wrote, once the artist has changed it; null if they have not. */
+  originalContent: string | null
+  editedAt: string | null
+  /** Comma-separated ids on a rejected draft; read with `parseRejectReasons`. */
+  rejectReasons: string | null
+  rejectNote: string | null
   createdAt: string
 }

@@ -516,15 +516,32 @@ saved prompt only names an agent and points at `scripts/agents/routine.md`. See
   Music profile and calendar, and *booked* gigs, one row per night); only booked gigs
   are announced, since announcing a show that then falls through is worse than none.
   `list_existing_promo_drafts` gives each draft's status, the only account the agent has
-  of what the artist did: `draft` unread, `approved` liked, `published` posted. The last
-  five approved or published drafts also come back whole (`PROMO_FULL_DRAFTS`), as the
-  sample of how the artist lets a post sound; the body of anything else does not travel.
+  of what the artist did: `draft` unread, `approved` liked, `published` posted, `rejected`
+  turned down. Up to two kept or changed drafts per channel also come back whole
+  (`PROMO_FULL_PER_CHANNEL`, so one channel's run of posts cannot crowd out the others), as
+  the sample of how the artist lets a post sound; the body of anything else does not travel,
+  and a rejected draft's text never does (a miss is described by its reasons, not
+  reprinted as an example).
   A promo draft is for one channel (`instagram`, `facebook` or `website`, the last also
   sent as the newsletter email; `shared/promoChannels.ts`). The column is nullable and
   never backfilled, so a draft from before it has none and no limit is guessed for it;
   the Worker refuses an unknown channel on write and the tool requires one. A repeat is
   the same subject on the same channel (a draft with none counts for any) or the same
-  words on any, and the Promo page measures a draft against its own channel's limit.
+  words on any, and the Promo page measures a draft against its own channel's limit. A
+  `rejected` draft holds no subject (turning one down is how the artist asks for another
+  attempt), but its words are still refused.
+- **The artist's edits and rejections go back to the agent** (`shared/promoFeedback.ts`,
+  migration 0047). Editing a draft keeps the text first written in `original_content`
+  (set once, never moved by later edits, cleared when the text is put back), and the
+  agent reads the pair: `originalContent` beside `content` is how the artist changed its
+  words. Rejecting is a status, with optional `reject_reasons` from a closed list of five
+  and a note in their own words; undoing it clears both. Only a draft waiting on the artist
+  can be rejected (`canReject`, which the Promo screen and the Worker share), so a posted
+  one is never taught as a miss, and an unlisted status in `promoMoves` would otherwise
+  read as approved. The Promo page edits in place with an explicit Save, asks before
+  discarding unsaved text, offers reasons as optional toggles after a one-press reject
+  (undo, not confirm, because it is reversible), and says what happens to all of it behind
+  an info icon. `test/promoFeedback.test.ts`.
   `list_artist_library` (`GET /api/artist/library`) is the only part of the library an
   agent may read, and it is the public EPK's cut (`shared/promoLibrary.ts`): confirmed,
   public-facing entries, no documents, and a figure past its review date is left out

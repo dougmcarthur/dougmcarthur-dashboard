@@ -198,11 +198,19 @@ async function repeatOf(
         title: promoDrafts.title,
         content: promoDrafts.content,
         channel: promoDrafts.channel,
+        status: promoDrafts.status,
       })
       .from(promoDrafts)
       .where(scoped(promoDrafts, tenant))
     const same = duplicatePromoDraft(body as { month: string; title: string; content: string; channel?: string }, known)
-    return same ? `Already on file as promo draft #${same.id}, "${same.title}" (${same.month}). Not filed again.` : null
+    if (!same) return null
+    // The only way to land on a rejected draft is its words: the title rule
+    // lets a rejected subject through. Say so, since "already on file" would
+    // read as a reason to stop rather than to write it differently.
+    if (same.status === 'rejected') {
+      return `These are the same words as promo draft #${same.id}, "${same.title}", which the artist rejected. Not filed again: write it differently.`
+    }
+    return `Already on file as promo draft #${same.id}, "${same.title}" (${same.month}). Not filed again.`
   }
   if (kind === 'gig') {
     const known = await db
