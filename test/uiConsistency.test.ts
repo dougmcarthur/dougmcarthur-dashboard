@@ -990,10 +990,22 @@ describe('Phase 2 ergonomics and primitives', () => {
     expect(deck).toContain('sm:hidden')
   })
 
-  it('tracks character count and platform fit on PromoDraftsPage', () => {
+  it('tracks character count against the draft\'s own channel on PromoDraftsPage', () => {
+    // The fixed "under 300" hint was for a short-post platform the artist does not
+    // use. The limit is the channel's (shared/promoChannels.ts), and a draft with
+    // no channel is shown a count and nothing else, since nothing is guessed for it.
     const promo = readFileSync('frontend/src/pages/PromoDraftsPage.tsx', 'utf8')
     expect(promo).toContain('draft.content.length')
-    expect(promo).toMatch(/fits short post/i)
+    expect(promo).toContain('channelLimit(draft.channel)')
+    expect(promo).toMatch(/Over the \{channel\} limit/)
+    expect(promo).not.toMatch(/fits short post/i)
+  })
+
+  it('filters and sets the channel on PromoDraftsPage, with a name on each control', () => {
+    const promo = readFileSync('frontend/src/pages/PromoDraftsPage.tsx', 'utf8')
+    expect(promo).toContain('aria-label="Filter by channel"')
+    expect(promo).toMatch(/aria-label=\{`Channel for \$\{label\}`\}/)
+    expect(promo).toContain('channel: e.target.value || null')
   })
 
   it('provides search input on HelpPage', () => {

@@ -166,6 +166,8 @@ export const promoDrafts = sqliteTable('promo_drafts', {
   title: text('title').notNull(),
   content: text('content').notNull(),
   status: text('status').default('draft'),
+  /** Where it will be posted (`shared/promoChannels.ts`); null for a draft that never said. */
+  channel: text('channel'),
   createdAt: text('created_at').notNull(),
 })
 

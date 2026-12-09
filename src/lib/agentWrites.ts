@@ -28,6 +28,7 @@ import { gte, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb } from '../db'
 import { gigOpportunities, promoDrafts, syncTargets, taskRuns } from '../db/schema'
+import { PROMO_CHANNEL_IDS } from '../../shared/promoChannels'
 import { scoped, type TenantId } from '../db/scope'
 import type { AppEnv } from '../context'
 import { isIssuedAgent } from './actor'
@@ -111,6 +112,9 @@ export const AgentPromoSchema = z
     month: z.string().min(1).max(MAX.date),
     title: z.string().min(1).max(MAX.name),
     content: z.string().min(1).max(MAX.prose),
+    // The tool requires it; the Worker does not, so a caller that predates the
+    // field still files a draft (read both spellings).
+    channel: z.enum(PROMO_CHANNEL_IDS).optional(),
   })
   .strict()
 
@@ -188,10 +192,16 @@ async function repeatOf(
   const db = getDb(env.DB)
   if (kind === 'promo') {
     const known = await db
-      .select({ id: promoDrafts.id, month: promoDrafts.month, title: promoDrafts.title, content: promoDrafts.content })
+      .select({
+        id: promoDrafts.id,
+        month: promoDrafts.month,
+        title: promoDrafts.title,
+        content: promoDrafts.content,
+        channel: promoDrafts.channel,
+      })
       .from(promoDrafts)
       .where(scoped(promoDrafts, tenant))
-    const same = duplicatePromoDraft(body as { month: string; title: string; content: string }, known)
+    const same = duplicatePromoDraft(body as { month: string; title: string; content: string; channel?: string }, known)
     return same ? `Already on file as promo draft #${same.id}, "${same.title}" (${same.month}). Not filed again.` : null
   }
   if (kind === 'gig') {

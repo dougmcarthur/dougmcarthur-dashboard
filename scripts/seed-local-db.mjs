@@ -312,9 +312,9 @@ const monthKey = (offset) => {
 }
 
 const promoRows = [
-  { month: monthKey(0), title: 'New single announcement', content: 'Draft copy for the single announcement. Jane will want to add the credits before this goes out.', status: 'draft', created_at: stamp(-6), tenant_id: OWNER },
-  { month: monthKey(-1), title: 'House concert season wrap', content: 'Thanks to everyone who hosted a show this winter.', status: 'published', created_at: stamp(-38), tenant_id: OWNER },
-  { month: monthKey(1), title: 'Festival season preview', content: 'Placeholder — needs the confirmed dates first.', status: 'draft', created_at: stamp(-1), tenant_id: OWNER },
+  { month: monthKey(0), title: 'New single announcement', content: 'Draft copy for the single announcement. Jane will want to add the credits before this goes out.', status: 'draft', channel: 'instagram', created_at: stamp(-6), tenant_id: OWNER },
+  { month: monthKey(-1), title: 'House concert season wrap', content: 'Thanks to everyone who hosted a show this winter.', status: 'published', channel: null, created_at: stamp(-38), tenant_id: OWNER },
+  { month: monthKey(1), title: 'Festival season preview', content: 'Placeholder — needs the confirmed dates first.', status: 'draft', channel: 'website', created_at: stamp(-1), tenant_id: OWNER },
 ]
 
 const assets = [

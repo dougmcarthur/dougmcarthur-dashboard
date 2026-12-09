@@ -11,6 +11,7 @@ import { Banner, Card, EmptyState } from '../components/ui/Surface'
 import { PageHeading } from '../components/PageHeading'
 import { useConfirm } from '../components/ui/ConfirmModal'
 import { titleLabel } from '../../../shared/humanise'
+import { PROMO_CHANNELS, channelLabel, channelLimit, isPromoChannel } from '../../../shared/promoChannels'
 
 /** "2026-09" is a key, not a label. */
 function monthLabel(m: string): string {
@@ -30,6 +31,7 @@ export function PromoDraftsPage() {
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const [statusFilter, setStatusFilter] = useState('')
   const [monthFilter, setMonthFilter] = useState('')
+  const [channelFilter, setChannelFilter] = useState('')
 
   const { data = [], isLoading, error } = useQuery({
     queryKey: ['promo'],
@@ -66,12 +68,21 @@ export function PromoDraftsPage() {
     [data],
   )
 
+  // A draft from before channels has none, so it is a value of its own when
+  // deciding whether there is anything to choose between.
+  const channels = useMemo(
+    () => [...new Set(data.map((d) => d.channel).filter((c): c is string => !!c))].sort(),
+    [data],
+  )
+  const channelsDiffer = useMemo(() => new Set(data.map((d) => d.channel ?? '')).size > 1, [data])
+
   const visible = data.filter(
     (d) =>
       (statusFilter === '' || d.status === statusFilter) &&
-      (monthFilter === '' || d.month === monthFilter),
+      (monthFilter === '' || d.month === monthFilter) &&
+      (channelFilter === '' || d.channel === channelFilter),
   )
-  const filtered = statusFilter !== '' || monthFilter !== ''
+  const filtered = statusFilter !== '' || monthFilter !== '' || channelFilter !== ''
   const posted = data.filter((d) => d.status === 'published').length
 
   if (error) {
@@ -113,9 +124,22 @@ export function PromoDraftsPage() {
               ))}
             </select>
           )}
+          {channelsDiffer && (
+            <select
+              value={channelFilter}
+              onChange={(e) => setChannelFilter(e.target.value)}
+              aria-label="Filter by channel"
+              className={FILTER}
+            >
+              <option value="">All channels</option>
+              {channels.map((c) => (
+                <option key={c} value={c}>{channelLabel(c)}</option>
+              ))}
+            </select>
+          )}
           {filtered && (
             <Button variant="neutral"
-              onClick={() => { setStatusFilter(''); setMonthFilter('') }}
+              onClick={() => { setStatusFilter(''); setMonthFilter(''); setChannelFilter('') }}
             >
               Clear
             </Button>
@@ -131,6 +155,8 @@ export function PromoDraftsPage() {
             const isOpen = expanded.has(draft.id)
             // An agent may name a draft like a file (`august-show-run-social`).
             const label = titleLabel(draft.title)
+            const channel = channelLabel(draft.channel)
+            const limit = channelLimit(draft.channel)
             return (
               <div key={draft.id}>
                 <div
@@ -142,7 +168,10 @@ export function PromoDraftsPage() {
                   <Chevron open={isOpen} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-ink truncate">{label}</p>
-                    <p className="text-xs text-muted mt-0.5">{monthLabel(draft.month)}</p>
+                    <p className="text-xs text-muted mt-0.5">
+                      {monthLabel(draft.month)}
+                      {channel ? ` · ${channel}` : ''}
+                    </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <StatusBadge status={draft.status} />
@@ -186,13 +215,30 @@ export function PromoDraftsPage() {
                       {draft.content}
                     </p>
                     <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                      <div className="flex items-center gap-2 text-xs text-muted tabular-nums">
-                        <span>{draft.content.length} characters</span>
-                        <span className="text-faint">·</span>
-                        {draft.content.length <= 300 ? (
-                          <span className="text-success-fg">Fits short post (under 300)</span>
-                        ) : (
-                          <span>Longer format (caption / email)</span>
+                      <div className="flex items-center gap-2 flex-wrap text-xs text-muted tabular-nums">
+                        <select
+                          value={draft.channel ?? ''}
+                          disabled={patchMutation.isPending}
+                          onChange={(e) =>
+                            patchMutation.mutate({ id: draft.id, body: { channel: e.target.value || null } })
+                          }
+                          aria-label={`Channel for ${label}`}
+                          className={FILTER}
+                        >
+                          <option value="">No channel</option>
+                          {PROMO_CHANNELS.map((c) => (
+                            <option key={c.id} value={c.id}>{c.label}</option>
+                          ))}
+                          {draft.channel && !isPromoChannel(draft.channel) && (
+                            <option value={draft.channel}>{channel}</option>
+                          )}
+                        </select>
+                        <span>
+                          {draft.content.length.toLocaleString()} characters
+                          {limit !== null ? ` of ${limit.toLocaleString()}` : ''}
+                        </span>
+                        {limit !== null && draft.content.length > limit && (
+                          <span className="text-danger-fg">Over the {channel} limit</span>
                         )}
                       </div>
                       <CopyButton text={draft.content} label={`Copy ${label}`}>

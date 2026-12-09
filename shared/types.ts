@@ -164,5 +164,7 @@ export interface PromoDraft {
   title: string
   content: string
   status: string
+  /** Where it will be posted; null for a draft written before channels. */
+  channel: string | null
   createdAt: string
 }

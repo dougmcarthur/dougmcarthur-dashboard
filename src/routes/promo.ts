@@ -7,6 +7,7 @@ import { promoDrafts } from '../db/schema'
 import { scoped, withTenant } from '../db/scope'
 import { tenantOf, type AppEnv } from '../context'
 import { agentWrite } from '../lib/agentWrites'
+import { PROMO_CHANNEL_IDS } from '../../shared/promoChannels'
 
 const promo = new Hono<AppEnv>()
 
@@ -15,6 +16,8 @@ const PromoInsertSchema = z.object({
   title: z.string().min(1),
   content: z.string().min(1),
   status: z.string().optional(),
+  // Closed on write; null clears it. A draft with none is a draft from before channels.
+  channel: z.enum(PROMO_CHANNEL_IDS).nullable().optional(),
 })
 
 promo.get('/', async (c) => {
@@ -38,6 +41,7 @@ promo.post('/', agentWrite('promo'), zValidator('json', PromoInsertSchema), asyn
     title: b.title,
     content: b.content,
     status: b.status ?? 'draft',
+    channel: b.channel ?? null,
     createdAt: ts,
   })).returning({ id: promoDrafts.id })
 

@@ -153,6 +153,8 @@ export interface ExistingPromoDraft {
   id: number
   month: string
   title: string
+  /** Where it will be posted; null on a draft from before channels. */
+  channel: string | null
   status: string | null
   createdAt: string | null
   opening: string
@@ -195,6 +197,7 @@ export async function listPromoDrafts(cfg: ApiConfig): Promise<ExistingPromoDraf
       id: Number(row.id),
       month: String(row.month ?? ''),
       title: String(row.title ?? ''),
+      channel: text(row.channel),
       status,
       createdAt: (row.createdAt as string) ?? null,
       opening: cutAtWord(row.content, PROMO_OPENING_CHARS),

@@ -65,11 +65,11 @@ describe('the gig list the check-in reads', () => {
 })
 
 describe('the promo draft list the check-in reads', () => {
-  it('gives id, month, title, status, date and the opening of the copy, and not the copy of a draft nobody touched', async () => {
+  it('gives id, month, title, channel, status, date and the opening of the copy, and not the copy of a draft nobody touched', async () => {
     const long = 'Word '.repeat(80)
     serve([{ id: 9, month: '2026-10', title: 'New single', content: long, status: 'draft', createdAt: '2026-10-01T13:00:00.000Z', tenantId: 'tnt_0001' }])
     const [draft] = await listPromoDrafts(cfg)
-    expect(Object.keys(draft).sort()).toEqual(['createdAt', 'id', 'month', 'opening', 'status', 'title'])
+    expect(Object.keys(draft).sort()).toEqual(['channel', 'createdAt', 'id', 'month', 'opening', 'status', 'title'])
     expect(draft.opening.length).toBeLessThanOrEqual(PROMO_OPENING_CHARS + 3)
     expect(draft.opening.endsWith('...')).toBe(true)
   })
@@ -111,6 +111,16 @@ describe('the promo draft list the check-in reads', () => {
     const [waiting, posted] = await listPromoDrafts(cfg)
     expect(waiting).not.toHaveProperty('content')
     expect(posted.content).toBe('out')
+  })
+
+  it('carries the channel, and null for a draft from before channels', async () => {
+    serve([
+      { id: 2, month: '2026-10', title: 'a', content: 'x', status: 'draft', channel: 'instagram', createdAt: null },
+      { id: 1, month: '2026-09', title: 'b', content: 'y', status: 'draft', createdAt: null },
+    ])
+    const [withChannel, without] = await listPromoDrafts(cfg)
+    expect(withChannel.channel).toBe('instagram')
+    expect(without.channel).toBeNull()
   })
 
   it('cuts at a word and puts the copy on one line', async () => {
@@ -280,6 +290,17 @@ describe('the check-in\'s tools and its prompt agree', () => {
     }
     // A link is read from the library and never written from memory.
     expect(prompt).toMatch(/never write an address from\s+memory/)
+  })
+
+  it('files a draft for one channel, and the prompt and the tool name the same three', () => {
+    for (const id of ['instagram', 'facebook', 'website']) {
+      expect(prompt, id).toContain(`\`${id}\``)
+      expect(TOOL_SPECS.create_promo_draft.inputSchema.properties.channel.description, id).toContain(id)
+    }
+    expect(TOOL_SPECS.create_promo_draft.inputSchema.required).toContain('channel')
+    expect(TOOL_SPECS.list_existing_promo_drafts.description).toContain('channel')
+    // A subject covered on one channel is not covered on another.
+    expect(prompt).toMatch(/same subject on a channel\s+with no draft is not covered/)
   })
 
   it('is told the last drafts come back whole, in the prompt and in the tool', () => {

@@ -71,11 +71,17 @@ news yet.
 
 ## What to write
 
-File a small number of promo drafts — typically three — tied to what is
+File a small number of subjects — typically three — tied to what is
 genuinely happening: an upcoming show, a release, a milestone, a season. Set
 `month` to the month they are for. Give each a short title in plain words, such
 as "Winter show roundup", never a file name like `show-run-social`:
 the artist reads it on a list.
+
+**A draft is for one channel.** The artist posts to three places, and `channel`
+says which: `instagram`, `facebook` or `website` (a post on their site that is
+also sent out as the newsletter email). Pick the channels a subject suits, since
+it does not have to go on all three, and file one draft for each, with the same
+title. Each is written for its channel. Never file the same words for two.
 
 Ground every draft in something real from the data you read. If the month is
 quiet and there is nothing to announce, file fewer drafts, or none, and say so
@@ -83,12 +89,15 @@ in your report. An invented milestone is worse than silence.
 
 **Do not write what is already there.**
 
-- A subject that already has a draft still at `draft` or `approved` is waiting
-  on the artist, not missing. Do not write it again. Say in your report that it
-  is waiting.
-- A subject with a `published` draft already went out. Write about it again
-  only if there is something new to say, such as a show a week away that was
-  announced a month ago, and then make it a different post, not a reworded one.
+- A subject that already has a draft still at `draft` or `approved` on a channel
+  is waiting on the artist there, not missing. Do not write it again for that
+  channel. Say in your report that it is waiting. The same subject on a channel
+  with no draft is not covered, so write that one. A draft whose `channel` is
+  null was filed before channels existed and could be for any of them.
+- A subject with a `published` draft already went out on that channel. Write
+  about it again only if there is something new to say, such as a show a week
+  away that was announced a month ago, and then make it a different post, not a
+  reworded one.
 - Scout refuses a draft that repeats one on file, naming it. That is an answer,
   not a fault: skip it and carry on.
 
@@ -120,10 +129,21 @@ so the sentence reads whole once the artist fills it in or takes it out. A link
 to the artist's own music, videos or profiles comes from `list_artist_library`,
 and a photo is named with its credit, never described from a guess.
 
-**Do not trim for its own sake.** Length follows the job: a caption is a few
-sentences, a newsletter note or an email is more. Keep the small words that make
-a sentence read like a person talking, and stop when the post has said what it
-set out to say.
+**Shape it for its channel.** The style guide still decides how it sounds.
+The channel decides what it is.
+
+- `instagram` is a caption. Only its first line shows before the rest folds
+  away, so that line carries the point. It cannot pass 2,200 characters, and
+  most are well under.
+- `facebook` is a post to people who already follow the artist. It can run a
+  little longer than a caption and needs no more than that.
+- `website` is a post on the artist's site that is also sent as the newsletter
+  email, so it has to read well as an email with no page around it: a few short
+  paragraphs of whole sentences, with the point and the date near the top.
+
+**Do not trim for its own sake.** Length follows the channel and the job. Keep
+the small words that make a sentence read like a person talking, and stop when
+the post has said what it set out to say.
 
 Before you file a draft, read it once through as the artist would. If any
 sentence is a fragment they would not say, or does not follow from the last,

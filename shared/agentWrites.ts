@@ -131,6 +131,8 @@ export interface KnownPromoDraft {
   month: string
   title: string
   content: string
+  /** Null or absent for a draft from before channels. */
+  channel?: string | null
 }
 
 /**
@@ -145,16 +147,27 @@ export interface KnownPromoDraft {
  * refuse a real follow-up.
  */
 export function duplicatePromoDraft(
-  incoming: { month: string; title: string; content: string },
+  incoming: { month: string; title: string; content: string; channel?: string | null },
   known: KnownPromoDraft[],
 ): KnownPromoDraft | null {
   const title = slug(incoming.title)
   const body = slug(incoming.content)
   for (const row of known) {
-    if (title && row.month === incoming.month && slug(row.title) === title) return row
+    // The same subject on a different channel is a different piece of writing,
+    // so the title rule asks for the same channel. A draft with no stated channel
+    // could be for any, so it counts: refusing a repeat is the cautious answer.
+    if (title && row.month === incoming.month && slug(row.title) === title && sameChannel(row.channel, incoming.channel)) {
+      return row
+    }
+    // The same words are a repeat on any channel: copy that was not written for
+    // the channel it is filed under is the case this rule is here to catch.
     if (body && slug(row.content) === body) return row
   }
   return null
+}
+
+function sameChannel(a: string | null | undefined, b: string | null | undefined): boolean {
+  return !a || !b || a === b
 }
 
 /** The sync target already on file: the same name, or the same contact address. */

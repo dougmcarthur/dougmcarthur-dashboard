@@ -519,6 +519,12 @@ saved prompt only names an agent and points at `scripts/agents/routine.md`. See
   of what the artist did: `draft` unread, `approved` liked, `published` posted. The last
   five approved or published drafts also come back whole (`PROMO_FULL_DRAFTS`), as the
   sample of how the artist lets a post sound; the body of anything else does not travel.
+  A promo draft is for one channel (`instagram`, `facebook` or `website`, the last also
+  sent as the newsletter email; `shared/promoChannels.ts`). The column is nullable and
+  never backfilled, so a draft from before it has none and no limit is guessed for it;
+  the Worker refuses an unknown channel on write and the tool requires one. A repeat is
+  the same subject on the same channel (a draft with none counts for any) or the same
+  words on any, and the Promo page measures a draft against its own channel's limit.
   `list_artist_library` (`GET /api/artist/library`) is the only part of the library an
   agent may read, and it is the public EPK's cut (`shared/promoLibrary.ts`): confirmed,
   public-facing entries, no documents, and a figure past its review date is left out
