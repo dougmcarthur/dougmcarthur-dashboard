@@ -25,6 +25,15 @@ export interface PromoDraftPanelProps {
   patch: (body: PromoPatch, handlers?: { onSuccess?: () => void; onError?: () => void }) => void
   pending: boolean
   confirm: (options: ConfirmOptions) => Promise<boolean>
+  /**
+   * `row` is the panel opened under a list row, on its own tinted ground. `pane` is
+   * the panel as the whole of a screen's detail side: the card around it is its
+   * surface, so it draws none, and the text is set larger because it is what the
+   * page is for.
+   */
+  variant?: 'row' | 'pane'
+  /** Called with whether there is typed text that saving or cancelling would settle. */
+  onDirtyChange?: (unsaved: boolean) => void
 }
 
 /**
@@ -44,7 +53,16 @@ export interface PromoDraftPanelProps {
  * - **Original** is a toggle, not a diff. A caption is a few lines, and the
  *   artist wrote the change a moment ago; what they need is the way back.
  */
-export function PromoDraftPanel({ draft, label, patch, pending, confirm }: PromoDraftPanelProps) {
+export function PromoDraftPanel({
+  draft,
+  label,
+  patch,
+  pending,
+  confirm,
+  variant = 'row',
+  onDirtyChange,
+}: PromoDraftPanelProps) {
+  const pane = variant === 'pane'
   const rejected = draft.status === 'rejected'
   const edited = wasEdited(draft)
   const channel = channelLabel(draft.channel)
@@ -58,6 +76,14 @@ export function PromoDraftPanel({ draft, label, patch, pending, confirm }: Promo
   const [saveFailed, setSaveFailed] = useState(false)
 
   const dirty = text.trim() !== draft.content.trim()
+
+  // Tell the screen when leaving would lose typed text, so choosing another
+  // draft can ask first. Cleared on unmount, or a closed panel would hold it.
+  const unsaved = editing && dirty
+  useEffect(() => {
+    onDirtyChange?.(unsaved)
+  }, [unsaved, onDirtyChange])
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
 
   // Put focus back on the button that opened the editor, so a keyboard user
   // is not dropped at the top of the page when it closes.
@@ -112,7 +138,13 @@ export function PromoDraftPanel({ draft, label, patch, pending, confirm }: Promo
   )
 
   return (
-    <div className="px-6 pb-5 pt-3 bg-sunken border-t border-line space-y-3">
+    <div
+      className={
+        pane
+          ? 'px-6 pb-6 pt-1 space-y-4'
+          : 'px-6 pb-5 pt-3 bg-sunken border-t border-line space-y-3'
+      }
+    >
       {editing ? (
         <div className="space-y-2">
           <Textarea
@@ -156,7 +188,9 @@ export function PromoDraftPanel({ draft, label, patch, pending, confirm }: Promo
         </div>
       ) : (
         <p
-          className={`text-sm leading-relaxed whitespace-pre-wrap ${rejected ? 'text-muted' : 'text-body'}`}
+          className={`${pane ? 'text-base' : 'text-sm'} leading-relaxed whitespace-pre-wrap ${
+            rejected ? 'text-muted' : 'text-body'
+          }`}
         >
           {draft.content}
         </p>

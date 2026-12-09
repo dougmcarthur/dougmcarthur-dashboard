@@ -1054,6 +1054,30 @@ describe('Phase 2 ergonomics and primitives', () => {
     expect(chip).toContain('max-md:min-h-11')
   })
 
+  it('lays the Promo page out as the open draft beside the list on a desktop, and as an accordion below it', () => {
+    // From 1024px the draft is read on the left and the list is on the right. Below it
+    // the accordion stays, because two columns on a phone are two slivers. The width is
+    // decided in script (useNarrow) so only one of them is mounted, and the open draft
+    // is derived from the visible list so a delete or a filter cannot leave the pane empty.
+    const page = withoutComments(readFileSync('frontend/src/pages/PromoDraftsPage.tsx', 'utf8'))
+    expect(page).toContain('useNarrow()')
+    expect(page).toContain('!narrow && selected')
+    expect(page).toContain('visible.find((d) => d.id === selectedId) ?? visible[0] ?? null')
+    // The draft is first in the grid and the list second.
+    expect(page.indexOf('variant="pane"')).toBeLessThan(page.indexOf('aria-label="Promo drafts"'))
+    // The list is a column of buttons that say which is open, and a hover that changes something.
+    expect(page).toContain("aria-current={isSelected ? 'true' : undefined}")
+    expect(page).toContain("isSelected ? 'bg-accent-soft' : 'hover:bg-sunken'")
+    // Choosing another draft with typed text asks first, the same question as Cancel.
+    expect(page).toContain('unsaved.current')
+    expect(page).toContain('Discard your changes?')
+    // The pane has Delete in words, since there is room, and the one that is a cross stays in the row.
+    expect(page).toMatch(/aria-label=\{`Delete \$\{labelOf\(selected\)\}`\}/)
+    const panel = withoutComments(readFileSync('frontend/src/pages/PromoDraftPanel.tsx', 'utf8'))
+    expect(panel).toContain("variant?: 'row' | 'pane'")
+    expect(panel).toContain('onDirtyChange?.(unsaved)')
+  })
+
   it('explains how the artist\'s edits are used behind an info icon, and not as a paragraph on the panel', () => {
     const panel = withoutComments(readFileSync('frontend/src/pages/PromoDraftPanel.tsx', 'utf8'))
     expect(panel).toContain("useNote('how your edits and rejections are used')")

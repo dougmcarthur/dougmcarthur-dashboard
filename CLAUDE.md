@@ -538,7 +538,7 @@ saved prompt only names an agent and points at `scripts/agents/routine.md`. See
   and a note in their own words; undoing it clears both. Only a draft waiting on the artist
   can be rejected (`canReject`, which the Promo screen and the Worker share), so a posted
   one is never taught as a miss, and an unlisted status in `promoMoves` would otherwise
-  read as approved. The Promo page edits in place with an explicit Save, asks before
+  read as approved. From 1024px the Promo page is the open draft on the left and the list on the right (`useNarrow`, the open draft derived from the visible list; choosing another with unsaved text asks first), and below it the accordion. It edits in place with an explicit Save, asks before
   discarding unsaved text, offers reasons as optional toggles after a one-press reject
   (undo, not confirm, because it is reversible), and says what happens to all of it behind
   an info icon. `test/promoFeedback.test.ts`.
