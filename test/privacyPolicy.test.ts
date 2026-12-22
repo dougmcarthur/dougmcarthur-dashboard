@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest'
 import {
   CHALLENGE_TTL_SECONDS,
   ELEVATION_TTL_MINUTES,
+  ENROLMENT_CODE_DAILY_LIMIT,
   ENROLMENT_CODE_MAX_ATTEMPTS,
   ENROLMENT_CODE_TTL_MINUTES,
   SESSION_TTL_DAYS,
@@ -95,6 +96,8 @@ describe('the numbers are the code’s', () => {
     // Said as a word on the page, so the number is pinned here.
     expect(ENROLMENT_CODE_MAX_ATTEMPTS).toBe(5)
     expect(TEXT).toContain('allows five guesses')
+    expect(ENROLMENT_CODE_DAILY_LIMIT).toBe(10)
+    expect(TEXT).toContain('at most ten a day')
     expect(TEXT).toContain(`within the last ${ELEVATION_TTL_MINUTES} minutes`)
   })
 

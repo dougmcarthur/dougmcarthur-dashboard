@@ -21,7 +21,7 @@
  *    shared `API_TOKEN` they started on was retired.
  */
 
-import { desc, eq, isNull, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, isNull, lt, sql } from 'drizzle-orm'
 import { getDb } from '../db'
 import {
   authChallenges,
@@ -426,6 +426,13 @@ export async function recoveryAccount(env: Env, typed: string): Promise<Recovery
   return row?.email ? { userId: row.id, address: row.email } : null
 }
 
+/** Where to tell an account about itself: the address its setup codes go to. */
+export async function accountAddress(env: Env, userId: string | null): Promise<string | null> {
+  const row = userId ? await getDb(env.DB).select().from(users).where(eq(users.id, userId)).get() : undefined
+  if (!row || row.role === 'owner') return enrolmentRecipient(env) ?? row?.email ?? null
+  return row.email ?? null
+}
+
 export interface IssuedCode {
   id: string
   code: string
@@ -458,13 +465,27 @@ export async function lastCodeIssuedAt(env: Env, userId: string | null): Promise
  * account rather than per deployment, because otherwise one artist asking for
  * a code would cancel the one another artist is typing.
  */
+const dayBefore = (now: Date) => isoAfter(now, -86_400_000)
+
+export async function codesIssuedToday(env: Env, userId: string | null, now = new Date()): Promise<number> {
+  const rows = await getDb(env.DB)
+    .select({ id: authEnrolmentCodes.id })
+    .from(authEnrolmentCodes)
+    .where(and(codesFor(userId), gte(authEnrolmentCodes.createdAt, dayBefore(now))))
+  return rows.length
+}
+
 export async function issueEnrolmentCode(
   env: Env,
   input: { userId: string | null; now?: Date },
 ): Promise<IssuedCode> {
   const now = input.now ?? new Date()
   const db = getDb(env.DB)
-  await db.delete(authEnrolmentCodes).where(codesFor(input.userId))
+  // Older codes stay for a day so they can be counted. Only the newest is ever
+  // checked, so one code is live per account.
+  await db
+    .delete(authEnrolmentCodes)
+    .where(and(codesFor(input.userId), lt(authEnrolmentCodes.createdAt, dayBefore(now))))
 
   const bytes = new Uint8Array(4)
   crypto.getRandomValues(bytes)
@@ -517,25 +538,37 @@ export async function checkEnrolmentCode(
   const state = enrolmentCodeState({ now, code: row })
   if (state !== 'valid') return { ok: false, reason: state }
 
+  // Claim a guess before looking at it, in one statement. Reading the count and
+  // writing it back lets every request in a burst see the same number.
+  const [claimed] = await db
+    .update(authEnrolmentCodes)
+    .set({ attempts: sql`${authEnrolmentCodes.attempts} + 1` })
+    .where(and(eq(authEnrolmentCodes.id, row.id), lt(authEnrolmentCodes.attempts, ENROLMENT_CODE_MAX_ATTEMPTS)))
+    .returning({ attempts: authEnrolmentCodes.attempts })
+  if (!claimed) return { ok: false, reason: 'locked' }
+
   if (!timingSafeEqual(await sha256Hex(code), row.codeHash)) {
-    await db
-      .update(authEnrolmentCodes)
-      .set({ attempts: row.attempts + 1 })
-      .where(eq(authEnrolmentCodes.id, row.id))
-    return {
-      ok: false,
-      reason: row.attempts + 1 >= ENROLMENT_CODE_MAX_ATTEMPTS ? 'locked' : 'wrong',
-    }
+    return { ok: false, reason: claimed.attempts >= ENROLMENT_CODE_MAX_ATTEMPTS ? 'locked' : 'wrong' }
   }
+
+  // A right code is handed back: the ceremony checks it twice, once for the
+  // options and once to verify.
+  await db
+    .update(authEnrolmentCodes)
+    .set({ attempts: sql`${authEnrolmentCodes.attempts} - 1` })
+    .where(eq(authEnrolmentCodes.id, row.id))
 
   return { ok: true, id: row.id, userId: row.userId }
 }
 
-export async function spendEnrolmentCode(env: Env, id: string, now = new Date()): Promise<void> {
-  await getDb(env.DB)
+/** True for the one caller that spent it. */
+export async function spendEnrolmentCode(env: Env, id: string, now = new Date()): Promise<boolean> {
+  const spent = await getDb(env.DB)
     .update(authEnrolmentCodes)
     .set({ usedAt: now.toISOString() })
-    .where(eq(authEnrolmentCodes.id, id))
+    .where(and(eq(authEnrolmentCodes.id, id), isNull(authEnrolmentCodes.usedAt)))
+    .returning({ id: authEnrolmentCodes.id })
+  return spent.length === 1
 }
 
 /* --------------------------------------------------------------------- */
@@ -558,5 +591,6 @@ export async function pruneAuth(env: Env, now = new Date()): Promise<void> {
   const iso = now.toISOString()
   await db.delete(authChallenges).where(lt(authChallenges.expiresAt, iso))
   await db.delete(authSessions).where(lt(authSessions.expiresAt, iso))
-  await db.delete(authEnrolmentCodes).where(lt(authEnrolmentCodes.expiresAt, iso))
+  // A day, not at expiry: the daily limit counts these.
+  await db.delete(authEnrolmentCodes).where(lt(authEnrolmentCodes.createdAt, dayBefore(now)))
 }

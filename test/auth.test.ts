@@ -158,15 +158,15 @@ describe('enrolmentCodeState', () => {
 })
 
 describe('formatEnrolmentCode', () => {
-  it('is always six digits', () => {
+  it('is always eight digits', () => {
     for (const bytes of [[0, 0, 0, 0], [0, 0, 0, 7], [255, 255, 255, 255], [1, 2, 3, 4]]) {
       const code = formatEnrolmentCode(Uint8Array.from(bytes))
-      expect(code, String(bytes)).toMatch(/^\d{6}$/)
+      expect(code, String(bytes)).toMatch(/^\d{8}$/)
     }
   })
 
-  it('pads rather than shortening — a five-digit code is a typo waiting to happen', () => {
-    expect(formatEnrolmentCode(Uint8Array.from([0, 0, 0, 7]))).toBe('000007')
+  it('pads rather than shortening — a seven-digit code is a typo waiting to happen', () => {
+    expect(formatEnrolmentCode(Uint8Array.from([0, 0, 0, 7]))).toBe('00000007')
   })
 })
 

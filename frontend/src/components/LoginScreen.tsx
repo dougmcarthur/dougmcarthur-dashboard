@@ -155,8 +155,8 @@ export function LoginScreen({ session, onSignedIn }: { session: SessionState; on
                   className={`${FIELD} tracking-[0.3em] text-center font-mono`}
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="000000"
+                  maxLength={8}
+                  placeholder="00000000"
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                 />
@@ -164,7 +164,7 @@ export function LoginScreen({ session, onSignedIn }: { session: SessionState; on
                   variant="primary"
                   size="md"
                   className="w-full py-2"
-                  disabled={busy || code.trim().length !== 6 || !email.includes('@')}
+                  disabled={busy || code.trim().length !== 8 || !email.includes('@')}
                   onClick={addPasskey}
                 >
                   {busy ? 'Waiting for your device…' : 'Add a passkey'}

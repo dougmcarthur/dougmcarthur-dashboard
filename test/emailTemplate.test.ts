@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { inviteEmail, setupCodeEmail } from '../src/lib/authMail'
+import { inviteEmail, passkeyAddedEmail, setupCodeEmail } from '../src/lib/authMail'
 import { renderDigestEmail } from '../src/lib/digestMail'
 import { NO_UNSUBSCRIBE, PRODUCT_NAME, type RenderedEmail } from '../src/lib/emailTemplate'
 import type { Digest } from '../shared/digest'
@@ -40,6 +40,7 @@ const ALL: Array<[string, () => RenderedEmail]> = [
   ['setup code', setup],
   ['weekly digest', weekly],
   ['invitation', invite],
+  ['passkey added', () => passkeyAddedEmail({ label: 'Chrome on Mac', identity: IDENTITY })],
 ]
 
 /** Comments hold the Outlook-only ghost table, which the markup rules exempt. */

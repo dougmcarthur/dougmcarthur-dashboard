@@ -210,13 +210,17 @@ tomorrow is covered by doing nothing. See `docs/passkey-login.md`.
   the request URL is consulted only when nothing is configured or the value is
   `localhost`.
 - **Email sends a code, and the code is not a login.** It authorises *adding a
-  passkey* (single use, five guesses, fifteen minutes, one live per account) and the
+  passkey* (single use, five guesses, fifteen minutes, one live per account, ten a day;
+  a guess is claimed in one statement so a burst cannot share a count) and the
   session you end with is the one enrolment produced. A code that opened a session
   would be the old edge login wearing a new screen. `test/uiConsistency.test.ts`
   fails if the code reaches a login endpoint or the button stops saying *Add a
   passkey*. The code stays out of the subject, preheader and first paragraph of the
   text body (what a locked phone shows), and the body says whoever enters it can add
   a passkey (`src/lib/authMail.ts`).
+- **Every passkey added to an existing account is emailed to that account**
+  (`passkeyAddedEmail`), because a stranger's can only be removed by someone who knows
+  it is there. `test/enrolmentGuard.test.ts`.
 - **The recovery address is never typed by the person asking.** The sign-in screen
   asks for the account's email as a *lookup key*: `recoveryAccount` matches it against
   `AUTH_EMAIL` (owner) or `users.email` (fixed by the invitation) and the code goes to

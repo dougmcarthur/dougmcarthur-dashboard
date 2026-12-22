@@ -53,7 +53,9 @@ import { passkeyCredentials } from '../db/schema'
 import { accountById, accountForSession, actorForSession, ownerTenant } from '../lib/actor'
 import {
   base64url,
+  accountAddress,
   checkEnrolmentCode,
+  codesIssuedToday,
   clearedSessionCookie,
   consumeChallenge,
   createSession,
@@ -74,12 +76,13 @@ import {
   utf8Bytes,
 } from '../lib/auth'
 import { mailerConfigured, sendMail, senderIdentity } from '../lib/mailer'
-import { setupCodeEmail } from '../lib/authMail'
+import { passkeyAddedEmail, setupCodeEmail } from '../lib/authMail'
 import { findInvite, redeemInvite } from '../lib/invites'
 import { INVITE_REFUSALS, maskAddress } from '../../shared/invites'
 import { recordEvent } from '../lib/notificationEvents'
 import {
   CHALLENGE_TTL_SECONDS,
+  ENROLMENT_CODE_DAILY_LIMIT,
   ENROLMENT_CODE_TTL_MINUTES,
   elevationState,
   enrolmentCooldown,
@@ -644,6 +647,7 @@ auth.post('/enrol/request', zValidator('json', codeRequest), async (c) => {
       lastIssuedAt: await lastCodeIssuedAt(c.env, account.userId),
     })
     if (!cooldown.allowed) return
+    if ((await codesIssuedToday(c.env, account.userId, now)) >= ENROLMENT_CODE_DAILY_LIMIT) return
 
     const issued = await issueEnrolmentCode(c.env, { userId: account.userId, now })
     // What the email says about the code is a security claim — see authMail.ts.
@@ -766,6 +770,10 @@ auth.post('/register/verify', zValidator('json', attestation), async (c) => {
 
   const now = new Date()
   const label = body.label || passkeyLabel(c.req.header('User-Agent'))
+  // Spent before the passkey is written, so one code cannot buy two.
+  if (authorised.codeId && !(await spendEnrolmentCode(c.env, authorised.codeId, now))) {
+    return c.json({ error: 'that code has already been used' }, 403)
+  }
   await getDb(c.env.DB)
     .insert(passkeyCredentials)
     .values({
@@ -781,8 +789,6 @@ auth.post('/register/verify', zValidator('json', attestation), async (c) => {
       lastUsedAt: now.toISOString(),
     })
 
-  if (authorised.codeId) await spendEnrolmentCode(c.env, authorised.codeId, now)
-
   const session = await createSession(c.env, {
     credentialId: info.credential.id,
     label,
@@ -790,6 +796,28 @@ auth.post('/register/verify', zValidator('json', attestation), async (c) => {
     now,
   })
   c.header('Set-Cookie', sessionCookie(session.token, session.maxAgeSeconds))
+
+  // Tell the account, whichever door was used: a passkey somebody else added
+  // is only removable by a person who knows it exists. Best effort.
+  if (mailerConfigured(c.env)) {
+    const notify = async () => {
+      const to = await accountAddress(c.env, authorised.userId)
+      if (!to) return
+      await sendMail(c.env, {
+        to,
+        audience: 'account',
+        from: c.env.AUTH_EMAIL_SENDER ?? 'login@sundogsmusic.ca',
+        ...passkeyAddedEmail({ label, identity: senderIdentity(c.env) }),
+      })
+    }
+    const running = notify().catch((err) => console.error('passkey notice:', err))
+    try {
+      c.executionCtx.waitUntil(running)
+    } catch {
+      await running
+    }
+  }
+
   return c.json({ ok: true, label })
 })
 
