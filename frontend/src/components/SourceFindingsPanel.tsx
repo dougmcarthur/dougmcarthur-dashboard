@@ -21,7 +21,7 @@ const VIEWS: ReadonlyArray<{ id: CandidateView; label: string }> = [
 ]
 
 const VIEW_HINT: Record<CandidateView, string> = {
-  calls: 'Items whose words say something is open. This is what the next step will follow to the programme’s own page.',
+  calls: 'Items whose words say something is open. Scout follows a few an hour to the programme’s own page.',
   unclear: 'Mentions a grant or a showcase without saying anything is open, or is for somebody other than an artist.',
   ignored: 'What it threw away. Read this one: a rule that is missing real calls only shows up from here.',
   past: 'A deadline that has gone, or an item first seen long after it was posted.',
@@ -70,8 +70,8 @@ export function SourceFindingsPanel() {
   return (
     <section className="space-y-4">
       <SectionHeader title="Source findings">
-        What Scout found on the external data sources. These are candidates only: none of it is in the shared catalog
-        until the next step has followed it to the programme’s own page.
+        What Scout found on the external data sources. One reaches the shared catalog when its page leads to the
+        programme’s own and a closing date is still ahead.
       </SectionHeader>
 
       <div className="space-y-3">
@@ -160,6 +160,11 @@ function CandidateRow({ item: c }: { item: CatalogCandidateItem }) {
         {[c.source, category, closes, c.placeText, `found ${shortDate(c.firstSeenAt)}`].filter(Boolean).join(' · ')}
       </p>
       <p className="text-xs text-muted">{c.reason}</p>
+      {c.opportunityId ? (
+        <p className="text-xs text-muted">In the catalog.</p>
+      ) : (
+        c.promoteNote && <p className="text-xs text-muted">Not added: {c.promoteNote}</p>
+      )}
     </li>
   )
 }

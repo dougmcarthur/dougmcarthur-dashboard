@@ -42,6 +42,7 @@ import { relinkMissing, runCatalogBackfillOnce } from './lib/catalog'
 import { pollSources, pruneCandidates } from './lib/sourcePoll'
 import { reopenIntakes } from './lib/intakes'
 import { refreshProgrammes } from './lib/programmeRefresh'
+import { promoteCandidates } from './lib/promoteCandidates'
 import { pruneInviteRequests } from './lib/inviteRequests'
 import { pruneInvites } from './lib/invites'
 import connectors from './routes/connectors'
@@ -740,6 +741,15 @@ async function runScheduled(env: Env): Promise<void> {
     pollSources(env).catch((err) => {
       console.error('source poll failed:', err)
     }),
+    // What the poller found, followed to its programme page and added to the
+    // shared catalog. Platform-level. See src/lib/promoteCandidates.ts.
+    promoteCandidates(env)
+      .then((run) => {
+        if (run.added) console.log(`catalog: ${run.added} of ${run.looked} candidates added`)
+      })
+      .catch((err) => {
+        console.error('candidate promotion failed:', err)
+      }),
     // Platform-level too: the next intake of a programme whose last date has
     // passed, read from its own page. Three entries a tick and a week between
     // looks at one; see src/lib/programmeRefresh.ts for what it will not do.

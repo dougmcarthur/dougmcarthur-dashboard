@@ -90,11 +90,9 @@ per-site rule.
 
 ## What this does not do yet
 
-It stages candidates and publishes nothing. The step that makes it worth having
-is following each candidate's address to the programme's own page, where the real
-URL, fee, place and eligibility are — and **then** publishing to the catalog
-under the programme's address, so the announcement and the programme are one
-entry. That, and the newsletter intake for the sources that turn automated
+A candidate is followed to the programme's own page and added under that address
+(`src/lib/promoteCandidates.ts`), but fee, place and eligibility are not yet read
+from it. That, and the newsletter intake for the sources that turn automated
 visits away, are what remain of the first half.
 
 The agents are not yet told any of this. Their role changes when the page

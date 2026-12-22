@@ -25,14 +25,22 @@ export const CHALLENGE_TTL_SECONDS = 300
 export const ENROLMENT_CODE_TTL_MINUTES = 15
 
 /**
- * Five guesses at six digits. The code is one in a million and short-lived,
- * so the lock is belt and braces — but a code with no attempt limit is a
- * password with a smaller alphabet.
+ * Five guesses a code, claimed one at a time in the database so that parallel
+ * requests cannot share a count. With `ENROLMENT_CODE_DAILY_LIMIT` that is fifty
+ * guesses a day at one account, against a hundred million codes.
  */
 export const ENROLMENT_CODE_MAX_ATTEMPTS = 5
 
 /** Digits, so it can be read off a phone screen without ambiguity. */
-export const ENROLMENT_CODE_LENGTH = 6
+export const ENROLMENT_CODE_LENGTH = 8
+
+/**
+ * The most codes one account is sent in a day. A new code is a fresh five
+ * guesses, so without this the attempt limit only limits the rate. It does mean
+ * a stranger can use up a day's codes, which is the lesser harm: a passkey still
+ * signs in, and the day passes.
+ */
+export const ENROLMENT_CODE_DAILY_LIMIT = 10
 
 /**
  * The shortest gap between two setup codes.
@@ -287,10 +295,10 @@ export function passkeyLabel(userAgent: string | null | undefined): string {
   return platform ?? browser ?? 'Passkey'
 }
 
-/** Six digits, zero-padded, from bytes a caller got somewhere honest. */
+/** Eight digits, zero-padded, from bytes a caller got somewhere honest. */
 export function formatEnrolmentCode(bytes: Uint8Array): string {
   let n = 0
-  for (const b of bytes.slice(0, 4)) n = (n * 256 + b) % 1_000_000
+  for (const b of bytes.slice(0, 4)) n = (n * 256 + b) % 10 ** ENROLMENT_CODE_LENGTH
   return String(n).padStart(ENROLMENT_CODE_LENGTH, '0')
 }
 

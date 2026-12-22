@@ -210,13 +210,17 @@ tomorrow is covered by doing nothing. See `docs/passkey-login.md`.
   the request URL is consulted only when nothing is configured or the value is
   `localhost`.
 - **Email sends a code, and the code is not a login.** It authorises *adding a
-  passkey* (single use, five guesses, fifteen minutes, one live per account) and the
+  passkey* (single use, five guesses, fifteen minutes, one live per account, ten a day;
+  a guess is claimed in one statement so a burst cannot share a count) and the
   session you end with is the one enrolment produced. A code that opened a session
   would be the old edge login wearing a new screen. `test/uiConsistency.test.ts`
   fails if the code reaches a login endpoint or the button stops saying *Add a
   passkey*. The code stays out of the subject, preheader and first paragraph of the
   text body (what a locked phone shows), and the body says whoever enters it can add
   a passkey (`src/lib/authMail.ts`).
+- **Every passkey added to an existing account is emailed to that account**
+  (`passkeyAddedEmail`), because a stranger's can only be removed by someone who knows
+  it is there. `test/enrolmentGuard.test.ts`.
 - **The recovery address is never typed by the person asking.** The sign-in screen
   asks for the account's email as a *lookup key*: `recoveryAccount` matches it against
   `AUTH_EMAIL` (owner) or `users.email` (fixed by the invitation) and the code goes to
@@ -570,9 +574,11 @@ it** (`unclear` is a real answer); its test table (`test/callClassifier.test.ts`
 read from the owner's **Ignored** tab. `docs/catalog-ingestion.md` has what the first
 real reads showed; read it before changing a rule.
 
-- **A candidate is not an opportunity**: nothing here reaches the catalog, because the
-  announcing page is usually not the programme's own page and publishing it would key
-  the catalog on the wrong address. **A source that answers is not a source that
+- **A candidate is not an opportunity**: the announcing page is usually not the
+  programme's own, so `src/lib/promoteCandidates.ts` (three a tick) follows it and adds
+  an entry only with one clear programme link (furniture found by subtracting the
+  site's home page), a kind and a closing date still ahead; otherwise the reason stays
+  on the candidate and it is retried in a week (`test/promoteCandidates.test.ts`). **A source that answers is not a source that
   works** (`sourceState` reads what came *back*: `stale`, `empty`); a refusal is a
   verdict on our access, a timeout is none; first sight is a baseline; a broken source
   is read less (retries at 2×, 4×, up to a week); an unchanged one costs a 304 or a

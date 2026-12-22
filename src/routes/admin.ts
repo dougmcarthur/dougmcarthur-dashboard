@@ -490,6 +490,8 @@ admin.get('/catalog/candidates', async (c) => {
       deadline: catalogCandidates.deadline,
       deadlineNote: catalogCandidates.deadlineNote,
       placeText: catalogCandidates.placeText,
+      opportunityId: catalogCandidates.opportunityId,
+      promoteNote: catalogCandidates.promoteNote,
       publishedAt: catalogCandidates.publishedAt,
       firstSeenAt: catalogCandidates.firstSeenAt,
       source: catalogSources.label,

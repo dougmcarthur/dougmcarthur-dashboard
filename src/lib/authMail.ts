@@ -90,6 +90,30 @@ export function setupCodeEmail(input: {
   )
 }
 
+/** Sent after a passkey is added to an account that already existed. */
+export function passkeyAddedEmail(input: { label: string; identity: SenderIdentity }): RenderedEmail {
+  const { label, identity } = input
+  const added = `A new passkey, “${label}”, was added to your account. It can sign in as you.`
+  const act =
+    'If that was you, there is nothing to do. If it was not, sign in, open Settings, remove that passkey ' +
+    'and choose to sign out everywhere. Write to hello@sundogsmusic.ca if you cannot get in.'
+
+  return renderEmail(
+    {
+      subject: 'A passkey was added',
+      preheader: 'If this was not you, remove it in Settings.',
+      heading: 'A passkey was added',
+      body: paragraph(escapeHtml(added)) + paragraph(escapeHtml(act), { muted: true, bottom: 8 }),
+      text: [added, act].join('\n\n'),
+    },
+    {
+      kind: 'transactional',
+      reason: 'You received this because a passkey was added to your Sun Dogs Music Scout account.',
+    },
+    identity,
+  )
+}
+
 /**
  * An invitation, as an email.
  *
