@@ -574,9 +574,11 @@ it** (`unclear` is a real answer); its test table (`test/callClassifier.test.ts`
 read from the owner's **Ignored** tab. `docs/catalog-ingestion.md` has what the first
 real reads showed; read it before changing a rule.
 
-- **A candidate is not an opportunity**: nothing here reaches the catalog, because the
-  announcing page is usually not the programme's own page and publishing it would key
-  the catalog on the wrong address. **A source that answers is not a source that
+- **A candidate is not an opportunity**: the announcing page is usually not the
+  programme's own, so `src/lib/promoteCandidates.ts` (three a tick) follows it and adds
+  an entry only with one clear programme link (furniture found by subtracting the
+  site's home page), a kind and a closing date still ahead; otherwise the reason stays
+  on the candidate and it is retried in a week (`test/promoteCandidates.test.ts`). **A source that answers is not a source that
   works** (`sourceState` reads what came *back*: `stale`, `empty`); a refusal is a
   verdict on our access, a timeout is none; first sight is a baseline; a broken source
   is read less (retries at 2×, 4×, up to a week); an unchanged one costs a 304 or a

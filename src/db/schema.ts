@@ -886,6 +886,9 @@ export const catalogCandidates = sqliteTable('catalog_candidates', {
   status: text('status').notNull(),
   /** Set when this became a catalog entry, so it is not promoted twice. Migration 0040. */
   opportunityId: integer('opportunity_id'),
+  /** Migration 0047: when it was last followed to its programme, and why it was not added. */
+  promoteCheckedAt: text('promote_checked_at'),
+  promoteNote: text('promote_note'),
   firstSeenAt: text('first_seen_at').notNull(),
   lastSeenAt: text('last_seen_at').notNull(),
 })

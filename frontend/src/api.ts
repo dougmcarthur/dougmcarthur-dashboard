@@ -1597,6 +1597,8 @@ export interface CatalogCandidateItem {
   deadline: string | null
   deadlineNote: string | null
   placeText: string | null
+  opportunityId: number | null
+  promoteNote: string | null
   publishedAt: string | null
   firstSeenAt: string
   source: string
